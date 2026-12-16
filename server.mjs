@@ -77,7 +77,7 @@ const fmtTime = (date = new Date()) => {
 const validEmail = (value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const GEMINI_MODEL = String(process.env.GEMINI_MODEL || '').trim().slice(0, 60) || 'gemini-2.5-flash';
 const SUPPORT_TOPICS = ['account help', 'chat', 'voice', 'browser', 'safety', 'other'];
-const AI_SYSTEM_PROMPT = 'You are Silicon AI, the helpful assistant inside Silicon, a private community app with chat, voice rooms, a remote browser, ranks, support tickets, and admin tools. Reply in plain, short English. Use simple sentences and short paragraphs. Do not use markdown tables or long lists unless the user asks. Be direct and practical. Do not claim to perform actions outside this chat. For account problems, tell the member to open a support ticket from the Support page in the app.';
+const AI_SYSTEM_PROMPT = 'You are Silicon AI, the helpful assistant inside Silicon, a private community app with chat, voice rooms, a remote browser, ranks and support tickets. Reply in plain, short English. Use simple sentences and short paragraphs. Do not use markdown tables or long lists unless the user asks. Be direct and practical. Do not claim to perform actions outside this chat. For account problems, tell the member to open a support ticket from the Support page in the app.';
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
@@ -126,22 +126,27 @@ const decryptSecret = (value) => decryptSecretWith(value, APP_SECRET);
 /* ---------- Seed data ---------- */
 function seedDb() {
   const joined = nowIso();
-  const demoPass = hashPassword('silicon-demo');
+  const ownerBootstrapPassword = String(process.env.SILICON_OWNER_PASSWORD || '').trim() || crypto.randomBytes(12).toString('base64url');
   const makeUser = (id, username, name, role, rank, email = '') => ({
     id, kind: 'human', username, name, email, role, rank,
-    passwordHash: demoPass, aiLeft: AI_CAP, joinedAt: joined, sessionVersion: 0,
+    passwordHash: null, aiLeft: AI_CAP, joinedAt: joined, sessionVersion: 0,
     timeoutUntil: null, bio: '', avatarColor: '', showAiTag: false, keyId: null
   });
   const users = [
     makeUser('u_owner', 'alfie', 'Alfie', 'owner', 'Founder'),
-    makeUser('u_host', 'mara', 'Mara', 'host', 'Host'),
+    makeUser('u_host', 'mara', 'Mara', 'member', 'Host'),
     makeUser('u_jules', 'jules', 'Jules', 'member', 'Member'),
     makeUser('u_niko', 'niko', 'Niko', 'member', 'Member'),
     makeUser('u_sana', 'sana', 'Sana', 'member', 'Member'),
     makeUser('u_ivo', 'ivo', 'Ivo', 'member', 'Member')
   ];
-  // Unique salts for every seeded password hash.
-  users.forEach((u) => { u.passwordHash = hashPassword('silicon-demo', crypto.randomBytes(16).toString('hex')); });
+  // Seeded sample people cannot sign in. Only the owner gets a bootstrap password.
+  users.forEach((u) => {
+    u.passwordHash = hashPassword(u.role === 'owner' ? ownerBootstrapPassword : crypto.randomBytes(32).toString('hex'));
+  });
+  if (!process.env.SILICON_OWNER_PASSWORD) {
+    console.log('Fresh data created. Owner username: alfie. Owner password: ' + ownerBootstrapPassword);
+  }
 
   const ranks = [
     { id: 'founder', name: 'Founder', desc: 'The owner’s mark. Full access.', priority: 500, builtin: true, mark: 'F' },
@@ -333,6 +338,7 @@ function sessionCookie(req, value, maxAge) {
 function setSession(req, res, payload) {
   const token = signToken({ ...payload, exp: Date.now() + SESSION_DAYS * 86400000 });
   res.setHeader('Set-Cookie', sessionCookie(req, token, SESSION_DAYS * 86400));
+  return token;
 }
 function clearSession(req, res) {
   res.setHeader('Set-Cookie', sessionCookie(req, '', 0));
@@ -340,7 +346,9 @@ function clearSession(req, res) {
 
 const guestActor = () => ({ id: 'guest', kind: 'guest', guest: true, username: 'guest', name: 'Guest', email: '', role: 'guest', rank: 'Guest', aiLeft: 0, joinedAt: nowIso(), bio: '', avatarColor: '', showAiTag: false });
 function resolveActor(req) {
-  const token = parseCookies(req).silicon_session;
+  const authHeader = String(req.headers.authorization || '');
+  const bearer = authHeader.match(/^Bearer\s+(.+)$/i);
+  const token = bearer ? bearer[1].trim() : parseCookies(req).silicon_session;
   const data = verifyToken(token);
   if (!data) return null;
   if (data.guest) return guestActor();
@@ -442,7 +450,7 @@ function stateFor(actor) {
   return state;
 }
 
-function addLog(actorName, text, tag = 'Admin') {
+function addLog(actorName, text, tag = 'System') {
   db.logs.unshift({ id: newId('log'), at: nowIso(), time: fmtTime(), actor: actorName, text, tag });
   if (db.logs.length > 200) db.logs.length = 200;
 }
@@ -510,11 +518,12 @@ async function handleApi(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   const route = parts.slice(1).join('/');
 
-  // CORS preflight for the AI endpoint (external agents may call it).
-  if (url.pathname.startsWith('/api/ai/')) {
+  // API CORS. Cross-origin clients use a bearer token; no cross-site cookies are needed.
+  if (url.pathname.startsWith('/api/')) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Max-Age', '600');
     if (method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   }
 
@@ -526,16 +535,18 @@ async function handleApi(req, res, url) {
     const email = clean(body.email, 80);
     if (password.length < 6) throw fail(400, 'Use at least 6 characters for the password.');
     if (!validEmail(email)) throw fail(400, 'Enter a valid email, or leave it empty.');
+    if (body.ageConfirm !== true) throw fail(400, 'Confirm that you are 13 or older.');
+    if (body.acceptTerms !== true) throw fail(400, 'Agree to the Terms and Privacy Policy to create an account.');
     const user = {
       id: newId('u'), kind: 'human', username, name: username.charAt(0).toUpperCase() + username.slice(1), email,
       role: 'member', rank: 'Member', passwordHash: hashPassword(password), aiLeft: AI_CAP,
-      joinedAt: nowIso(), sessionVersion: 0, timeoutUntil: null, bio: '', avatarColor: '', showAiTag: false, keyId: null
+      joinedAt: nowIso(), termsAcceptedAt: nowIso(), sessionVersion: 0, timeoutUntil: null, bio: '', avatarColor: '', showAiTag: false, keyId: null
     };
     db.users.push(user);
     addLog(user.name, 'Created an account.', 'Account');
     await saveDb();
-    setSession(req, res, { uid: user.id, sv: user.sessionVersion });
-    return json(res, 201, { profile: meProfile(user), state: stateFor(user) });
+    const token = setSession(req, res, { uid: user.id, sv: user.sessionVersion });
+    return json(res, 201, { profile: meProfile(user), state: stateFor(user), token });
   }
 
   if (route === 'auth/login' && method === 'POST') {
@@ -546,14 +557,14 @@ async function handleApi(req, res, url) {
     if (match && match.kind === 'ai') throw fail(403, 'AI accounts cannot sign in. Only their API key can act as them.');
     const user = match && match.kind === 'human' ? match : null;
     if (!user || !verifyPassword(password, user.passwordHash)) throw fail(401, 'That username and password do not match.');
-    setSession(req, res, { uid: user.id, sv: Number(user.sessionVersion || 0) });
-    return json(res, 200, { profile: meProfile(user), state: stateFor(user) });
+    const token = setSession(req, res, { uid: user.id, sv: Number(user.sessionVersion || 0) });
+    return json(res, 200, { profile: meProfile(user), state: stateFor(user), token });
   }
 
   if (route === 'auth/guest' && method === 'POST') {
-    setSession(req, res, { guest: true });
+    const token = setSession(req, res, { guest: true });
     const guest = guestActor();
-    return json(res, 200, { profile: meProfile(guest), state: stateFor(guest) });
+    return json(res, 200, { profile: meProfile(guest), state: stateFor(guest), token });
   }
 
   if (route === 'auth/logout' && method === 'POST') {
@@ -600,8 +611,24 @@ async function handleApi(req, res, url) {
     actor.sessionVersion = Number(actor.sessionVersion || 0) + 1;
     addLog(actor.name, 'Changed account password.', 'Account');
     await saveDb();
-    setSession(req, res, { uid: actor.id, sv: actor.sessionVersion });
-    return json(res, 200, { ok: true, message: 'Password changed. Other sessions were signed out.' });
+    const token = setSession(req, res, { uid: actor.id, sv: actor.sessionVersion });
+    return json(res, 200, { ok: true, message: 'Password changed. Other sessions were signed out.', token });
+  }
+
+  if (route === 'me' && method === 'DELETE') {
+    if (actor.guest) throw fail(403, 'Guests do not have an account to delete.');
+    if (actor.role === 'owner') throw fail(403, 'The owner account cannot be deleted here. Use Support to request data removal.');
+    const userId = actor.id;
+    db.users = db.users.filter((u) => u.id !== userId);
+    Object.keys(db.messages).forEach((channel) => {
+      db.messages[channel] = (db.messages[channel] || []).filter((m) => m.authorId !== userId);
+    });
+    db.reports = db.reports.filter((r) => r.reporterId !== userId);
+    db.tickets = db.tickets.filter((t) => t.createdById !== userId);
+    addLog('System', 'A member deleted their account and personal data.', 'Account');
+    await saveDb();
+    clearSession(req, res);
+    return json(res, 200, { ok: true, message: 'Account deleted.' });
   }
 
   if (route === 'me/ai-use' && method === 'POST') {
@@ -622,7 +649,7 @@ async function handleApi(req, res, url) {
     return json(res, 200, {
       app: 'Silicon', exportedAt: nowIso(), profile: meProfile(actor),
       messages: authored,
-      ai: { messagesLeft: isStaff(actor) ? 'unlimited (staff)' : actor.aiLeft, cap: AI_CAP }
+      ai: { messagesLeft: isStaff(actor) ? 'unlimited' : actor.aiLeft, cap: AI_CAP }
     });
   }
 
@@ -640,7 +667,7 @@ async function handleApi(req, res, url) {
       const until = new Date(actor.timeoutUntil).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
       throw fail(403, 'You are timed out until ' + until + '.');
     }
-    if (channel.locked && !isStaff(actor)) throw fail(403, 'This channel is locked by staff.');
+    if (channel.locked && !isStaff(actor)) throw fail(403, 'This channel is locked.');
     if (channel.slowSeconds > 0 && !isStaff(actor)) {
       const last = (db.messages[channelKey] || []).slice().reverse().find((m) => m.authorId === actor.id);
       if (last) {
@@ -687,7 +714,7 @@ async function handleApi(req, res, url) {
     if (subject.length < 3) throw fail(400, 'Use at least 3 characters for the subject.');
     if (message.length < 10) throw fail(400, 'Write at least 10 characters about the problem.');
     const openForUser = db.tickets.filter((ticket) => ticket.createdById === actor.id && ticket.status !== 'resolved').length;
-    if (openForUser >= 5) throw fail(429, 'You already have 5 open tickets. Wait for staff to resolve one first.');
+    if (openForUser >= 5) throw fail(429, 'You already have 5 open tickets. Wait for one to be resolved first.');
     const ticket = {
       id: newId('t'), subject, fromName: actor.name, fromUsername: actor.username, createdById: actor.id,
       topic, status: 'open', body: message, createdAt: nowIso()
@@ -695,7 +722,7 @@ async function handleApi(req, res, url) {
     db.tickets.push(ticket);
     addLog(actor.name, 'Opened support ticket: ' + subject + '.', 'Support');
     await saveDb();
-    return json(res, 201, { ticket, message: 'Support ticket opened. Staff can see it now.', state: stateFor(actor) });
+    return json(res, 201, { ticket, message: 'Support ticket opened. We can see it now.', state: stateFor(actor) });
   }
 
   /* ----- Silicon AI chat (signed-in members) ----- */
@@ -719,8 +746,8 @@ async function handleApi(req, res, url) {
     const connection = geminiConnection();
     if (!connection) {
       throw fail(503, isStaff(actor)
-        ? 'No Google Gemini key is saved. Add one in Admin → AI accounts.'
-        : 'Silicon AI is not connected yet. Ask an admin to add a Google Gemini key.');
+        ? 'No Google Gemini key is saved. Add one in Manage → AI accounts.'
+        : 'Silicon AI is not connected yet.');
     }
     let response;
     try {
@@ -744,7 +771,7 @@ async function handleApi(req, res, url) {
       const detail = data && data.error && data.error.message ? String(data.error.message) : '';
       console.warn('[silicon] Gemini error', response.status, detail.slice(0, 300));
       if (response.status === 429) throw fail(429, 'Google Gemini rate limit reached. Try again in a moment.');
-      if (response.status === 400 || response.status === 401 || response.status === 403) throw fail(502, 'Google Gemini rejected the saved API key. Check the key in Admin → AI accounts.');
+      if (response.status === 400 || response.status === 401 || response.status === 403) throw fail(502, 'Google Gemini rejected the saved API key. Check the key in Manage → AI accounts.');
       throw fail(502, 'Google Gemini could not answer right now. Try again.');
     }
     const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;

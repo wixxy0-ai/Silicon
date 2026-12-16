@@ -7,11 +7,15 @@ const out = path.join(root, 'public');
 const files = [
   'index.html',
   'app.html',
+  'legal.html',
   'app.css',
   'app-refresh.css',
+  'legal.css',
   'app.js',
   'workspace.js',
-  'styles.css'
+  'site-tools.js',
+  'styles.css',
+  'config.js'
 ];
 
 fs.rmSync(out, { recursive: true, force: true });

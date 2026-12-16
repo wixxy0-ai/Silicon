@@ -5,16 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Silicon — Private community</title>
   <meta name="description" content="Silicon is a private home for text, voice, and a calmer browser.">
-  <link rel="icon" href="assets/icon.jpg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Raleway:wght@400&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/icon-64.jpg">
   <link rel="stylesheet" href="assets/variables.css">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="app-refresh.css">
+  <link rel="stylesheet" href="legal.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="app-body">
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="app-backdrop" aria-hidden="true">
     <span class="app-orb app-orb--sage"></span>
     <span class="app-orb app-orb--amber"></span>
@@ -57,7 +56,7 @@
     <div class="auth__panel">
       <header class="auth__bar">
         <a class="brand" href="index.html" aria-label="Back to the Silicon intro">
-          <img src="assets/icon.jpg" alt="" width="30" height="30">
+          <img src="assets/icon-128.jpg" alt="Silicon logo" width="30" height="30">
           <span class="brand__name">Silicon</span>
         </a>
         <a class="auth__back" href="index.html">Back to intro <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></a>
@@ -89,18 +88,26 @@
             <span class="field__label">Email <span>optional</span></span>
             <input type="email" name="email" autocomplete="email" placeholder="you@example.com — never used to sign in" maxlength="80" data-auth-email>
           </label>
+          <label class="consent" data-signup-only hidden>
+            <input type="checkbox" data-auth-age>
+            <span>I am 13 years old or older.</span>
+          </label>
+          <label class="consent" data-signup-only hidden>
+            <input type="checkbox" data-auth-terms>
+            <span>I agree to the <a href="legal.html#terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+          </label>
           <p class="auth__error" role="alert" data-auth-error hidden></p>
           <button class="pill pill--light auth__submit" type="submit" data-auth-submit><span data-auth-submit-label>Enter Silicon</span> <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
         </form>
 
         <div class="auth__divider"><span>or</span></div>
         <button class="pill pill--ghost auth__guest" type="button" data-guest-enter>Continue as guest <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
-        <p class="auth__hint">New here? Create an account above, or continue as a guest. To look at admin tools, use the owner demo: <strong>alfie</strong> / <strong>silicon-demo</strong>. <button class="text-link" type="button" data-demo-fill>Fill owner demo</button></p>
+        <p class="auth__hint">New here? Create an account above, or continue as a guest. By using Silicon, you agree to our <a href="legal.html#terms">Terms</a> and <a href="legal.html#privacy">Privacy Policy</a>.</p>
       </div>
 
       <footer class="auth__foot">
         <span>© 2026 Silicon</span>
-        <span>Local server · accounts saved</span>
+        <span><a href="legal.html#privacy">Privacy</a> · <a href="legal.html#terms">Terms</a> · <a href="legal.html#cookies">Cookies</a></span>
       </footer>
     </div>
 
@@ -125,7 +132,7 @@
     <aside class="rail" data-rail aria-label="Silicon navigation">
       <div class="rail__top">
         <a class="brand" href="#home" data-route="home" aria-label="Silicon home">
-          <img src="assets/icon.jpg" alt="" width="30" height="30">
+          <img src="assets/icon-128.jpg" alt="Silicon logo" width="30" height="30">
           <span class="brand__name">Silicon</span>
           <span class="brand__tag">BETA</span>
         </a>
@@ -146,7 +153,7 @@
         <a class="rail__link" href="#support" data-route="support"><svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg><span>Support</span></a>
 
         <div data-staff-only hidden>
-          <p class="rail__label">Admin</p>
+          <p class="rail__label">Manage</p>
           <a class="rail__link" href="#admin" data-route="admin" data-admin-target="modmenu"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Mod menu</span></a>
           <a class="rail__link" href="#admin" data-route="admin" data-admin-target="moderation"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><span>Moderation</span><span class="rail__count" data-rail-reports hidden>0</span></a>
           <a class="rail__link" href="#admin" data-route="admin" data-admin-target="members"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><span>Members</span></a>
@@ -181,7 +188,7 @@
         </div>
       </header>
 
-      <div class="viewport" data-viewport>
+      <div class="viewport" id="main-content" tabindex="-1" data-viewport>
 
         <!-- ===== HOME ===== -->
         <section class="view view--home is-active" data-view="home" aria-label="Home">
@@ -199,7 +206,7 @@
             <div class="liquid-grain" aria-hidden="true"></div>
             <div class="home-hero__top"><span>Silicon</span><span>Private community</span></div>
             <div class="home-hero__center">
-              <img src="assets/icon.jpg" alt="" width="38" height="38">
+              <img src="assets/icon-128.jpg" alt="Silicon logo" width="38" height="38">
               <h2 class="home-hero__title">Silicon</h2>
               <p>Text. Voice. Browser. One quiet place.</p>
             </div>
@@ -321,7 +328,7 @@
                 <div class="person"><span class="avatar avatar--dim" aria-hidden="true">N</span><span class="person__info"><strong>Niko</strong><small>Member</small></span><span class="person__sq" aria-hidden="true"></span></div>
                 <div class="person"><span class="avatar avatar--dim" aria-hidden="true">S</span><span class="person__info"><strong>Sana</strong><small>Member</small></span><span class="person__sq" aria-hidden="true"></span></div>
               </div>
-              <p class="chat-people__note">Ranks are cosmetic. Staff roles are set by the owner.</p>
+              <p class="chat-people__note">Ranks are cosmetic. Roles are set by the owner.</p>
             </aside>
           </div>
         </section>
@@ -341,7 +348,7 @@
               <div class="ai-quota">
                 <div class="ai-quota__top"><span>Messages</span><strong data-ai-quota-text>125 left</strong></div>
                 <div class="ai-quota__meter"><i data-ai-meter></i></div>
-                <p data-ai-quota-note>125 messages per person. Staff accounts have no cap.</p>
+                <p data-ai-quota-note>125 messages per person.</p>
               </div>
             </aside>
 
@@ -621,7 +628,7 @@
                 <span class="rank-row__num">01</span><span class="rank-row__name">Founder</span><span class="rank-row__desc">The owner’s mark. One per room.</span><span class="rank-row__tag">Owner</span>
               </button>
               <button class="rank-row" type="button" data-app-rank="Host" aria-pressed="false">
-                <span class="rank-row__num">02</span><span class="rank-row__name">Host</span><span class="rank-row__desc">For the people who keep the room warm.</span><span class="rank-row__tag">Staff</span>
+                <span class="rank-row__num">02</span><span class="rank-row__name">Host</span><span class="rank-row__desc">For the people who keep the room warm.</span><span class="rank-row__tag">Host</span>
               </button>
               <button class="rank-row" type="button" data-app-rank="Member" aria-pressed="false">
                 <span class="rank-row__num">03</span><span class="rank-row__name">Member</span><span class="rank-row__desc">A quiet badge. No extra power.</span><span class="rank-row__tag">Open</span>
@@ -722,8 +729,10 @@
                 <div class="settings-actions">
                   <button class="pill pill--ghost pill--xxs" type="button" data-export-data>Export my data <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg></button>
                   <button class="pill pill--ghost pill--xxs" type="button" data-clear-data>Clear local data</button>
+                  <button class="pill pill--ghost pill--xxs" type="button" data-delete-account>Delete account</button>
                   <button class="pill pill--ghost pill--xxs" type="button" data-signout><svg class="icon" aria-hidden="true"><use href="#i-signout"></use></svg> Sign out</button>
                 </div>
+                <p class="settings-legal">Read our <a href="legal.html#privacy">Privacy Policy</a>, <a href="legal.html#terms">Terms</a> and <a href="legal.html#deletion">data deletion</a> page.</p>
               </section>
             </div>
           </div>
@@ -736,7 +745,7 @@
               <p class="eyebrow">Support</p>
               <h1 class="page-title">Ask for a hand.</h1>
             </div>
-            <p class="page-lede">Open a ticket. Staff see it in the Support queue and can mark it resolved.</p>
+            <p class="page-lede">Open a ticket. We keep it in the support queue and can mark it resolved.</p>
           </header>
 
           <div class="support-grid">
@@ -764,7 +773,7 @@
                 </div>
                 <label class="field">
                   <span class="field__label">What happened?</span>
-                  <textarea maxlength="2000" rows="5" placeholder="Tell staff what you tried and what you need." required data-support-message></textarea>
+                  <textarea maxlength="2000" rows="5" placeholder="Tell us what you tried and what you need." required data-support-message></textarea>
                 </label>
                 <p class="support-note" data-support-guest-note hidden>Guests cannot open tickets. Sign in or create an account first. <button class="text-link" type="button" data-guest-login>Log in</button></p>
                 <div class="admin-form-actions">
@@ -786,18 +795,18 @@
               </section>
               <section class="settings-card">
                 <p class="eyebrow">Before you ask</p>
-                <p class="settings-card__sub support-card__copy">Staff can see your ticket, your username, and your messages. They never see your password. For urgent safety problems, report the message in chat as well.</p>
+                <p class="settings-card__sub support-card__copy">Only you and the person handling your ticket can see it. Your password is never shown. For urgent safety problems, report the message in chat as well.</p>
               </section>
             </div>
           </div>
         </section>
 
         <!-- ===== ADMIN ===== -->
-        <section class="view view--admin" data-view="admin" aria-label="Admin">
+        <section class="view view--admin" data-view="admin" aria-label="Manage">
           <header class="admin-head">
             <div>
-              <p class="eyebrow">Staff</p>
-              <h1 class="page-title page-title--xl">Admin</h1>
+              <p class="eyebrow">Private</p>
+              <h1 class="page-title page-title--xl">Manage</h1>
               <p class="admin-sub">Signed in as <strong data-admin-signedin>Alfie</strong>. Changes are logged and backed up.</p>
             </div>
             <div class="admin-head__right">
@@ -806,7 +815,7 @@
             </div>
           </header>
 
-          <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <div class="admin-tabs" role="tablist" aria-label="Manage sections">
             <button class="admin-tab is-active" type="button" role="tab" id="admin-tab-overview" aria-selected="true" aria-controls="admin-panel-overview" data-admin-tab="overview">Overview</button>
             <button class="admin-tab" type="button" role="tab" id="admin-tab-members" aria-selected="false" aria-controls="admin-panel-members" data-admin-tab="members" tabindex="-1">Members</button>
             <button class="admin-tab" type="button" role="tab" id="admin-tab-ranks" aria-selected="false" aria-controls="admin-panel-ranks" data-admin-tab="ranks" tabindex="-1">Ranks</button>
@@ -956,6 +965,12 @@
   </div>
 
   <div class="toast" role="status" aria-live="polite" data-app-toast></div>
+  <div class="cookie-banner" data-cookie-banner role="region" aria-label="Cookie notice" hidden>
+    <p>Silicon uses one essential cookie to keep you signed in. No ads or tracking. <a href="legal.html#cookies">Cookie policy</a></p>
+    <button type="button" data-cookie-ok>Got it</button>
+  </div>
+  <script src="site-tools.js" defer></script>
+  <script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>');</script>
   <script src="workspace.js"></script>
 </body>
 </html>

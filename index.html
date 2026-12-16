@@ -5,12 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Silicon — A quieter internet</title>
   <meta name="description" content="Silicon is a private home for text, voice, and a calmer browser.">
-  <link rel="icon" href="assets/icon.jpg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Raleway:wght@400&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/icon-64.jpg">
   <link rel="stylesheet" href="assets/variables.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="legal.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -42,7 +40,7 @@
   <header class="site-header" data-header>
     <div class="site-header__inner">
       <a class="brand" href="#top" aria-label="Silicon home">
-        <img class="brand__mark" src="assets/icon.jpg" alt="" width="32" height="32">
+        <img class="brand__mark" src="assets/icon-128.jpg" alt="Silicon logo" width="32" height="32">
         <span class="brand__name">Silicon</span>
         <span class="brand__tag">PRIVATE</span>
       </a>
@@ -112,7 +110,7 @@
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
           <span class="ticker__item ticker__item--soft">Ranks</span>
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
-          <span class="ticker__item">Staff</span>
+          <span class="ticker__item">Private</span>
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
           <span class="ticker__item ticker__item--soft">A quieter internet</span>
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
@@ -126,7 +124,7 @@
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
           <span class="ticker__item ticker__item--soft">Ranks</span>
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
-          <span class="ticker__item">Staff</span>
+          <span class="ticker__item">Private</span>
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
           <span class="ticker__item ticker__item--soft">A quieter internet</span>
           <svg class="icon ticker__star"><use href="#i-spark"></use></svg>
@@ -150,7 +148,7 @@
             <div class="stats" aria-label="Silicon at a glance">
               <div class="stat"><span class="stat__num">125</span><span class="stat__label">AI messages per person</span></div>
               <div class="stat"><span class="stat__num">30</span><span class="stat__label">Seats in a full voice room</span></div>
-              <div class="stat"><span class="stat__num">24/7</span><span class="stat__label">Always on. Never asleep.</span></div>
+              <div class="stat"><span class="stat__num">0</span><span class="stat__label">Ads and trackers</span></div>
             </div>
           </div>
         </div>
@@ -189,7 +187,7 @@
           </button>
           <button class="tab" type="button" role="tab" id="tab-studio" aria-selected="false" aria-controls="room-studio" data-room-tab="studio" tabindex="-1">
             <span class="tab__num">04</span>
-            <span class="tab__body"><span class="tab__title">Studio</span><span class="tab__desc">Ranks, staff, and the audit trail.</span></span>
+            <span class="tab__body"><span class="tab__title">Studio</span><span class="tab__desc">Ranks, badges, and roles.</span></span>
             <span class="tab__mark" aria-hidden="true">→</span>
           </button>
         </div>
@@ -333,7 +331,7 @@
               <div class="chat-app">
                 <aside class="chat-side" aria-label="Channels">
                   <div class="chat-side__top">
-                    <img src="assets/icon.jpg" alt="" width="20" height="20">
+                    <img src="assets/icon-128.jpg" alt="Silicon logo" width="20" height="20">
                     <span>Silicon</span>
                     <span class="tiny-pill">PVT</span>
                   </div>
@@ -383,7 +381,7 @@
                   <div class="member"><span class="avatar avatar--dim">J</span><span class="member__info"><span class="member__name">Jules</span><span class="member__role">Member</span></span><span class="tiny-pill">Member</span></div>
                   <div class="member"><span class="avatar avatar--dim">N</span><span class="member__info"><span class="member__name">Niko</span><span class="member__role">Member</span></span><span class="tiny-pill">Member</span></div>
                   <div class="member"><span class="avatar avatar--dim">S</span><span class="member__info"><span class="member__name">Sana</span><span class="member__role">Member</span></span><span class="tiny-pill">Member</span></div>
-                  <p class="members-note">Ranks are cosmetic. Staff roles are fixed by the owner.</p>
+                  <p class="members-note">Ranks are cosmetic. Roles are set by the owner.</p>
                 </aside>
               </div>
             </section>
@@ -465,13 +463,9 @@
               <div class="studio-app">
                 <header class="studio-head">
                   <div>
-                    <p class="side-label">Ranks &amp; staff</p>
+                    <p class="side-label">Ranks &amp; roles</p>
                     <h3 data-studio-title>Ranks &amp; roles.</h3>
                   </div>
-                  <button class="mode-toggle" type="button" aria-pressed="false" data-studio-toggle>
-                    <span class="mode-toggle__track" aria-hidden="true"><span class="mode-toggle__thumb"></span></span>
-                    <span>Staff mode</span>
-                  </button>
                 </header>
 
                 <div class="studio-body">
@@ -485,7 +479,7 @@
                     <button class="rank-card" type="button" data-rank="Host" aria-pressed="false">
                       <span class="rank-card__num">02</span>
                       <span><span class="rank-card__name">Host</span><span class="rank-card__desc">For the people who keep the room warm.</span></span>
-                      <span class="rank-card__tag">STAFF</span>
+                      <span class="rank-card__tag">HOST</span>
                     </button>
                     <button class="rank-card" type="button" data-rank="Member" aria-pressed="false">
                       <span class="rank-card__num">03</span>
@@ -498,28 +492,8 @@
                   <div class="studio-console">
                     <div class="console-idle" data-console-idle>
                       <span class="console-idle__mark" aria-hidden="true">S</span>
-                      <p>Staff tools stay behind a separate door.</p>
-                      <small>Switch on staff mode to see reports, roles, usage, and the audit trail.</small>
-                    </div>
-                    <div class="console-panel" data-console-panel>
-                      <div class="console-stats">
-                        <div><span>Members</span><strong>68</strong><small>of 100 seats</small></div>
-                        <div><span>AI today</span><strong>1,240</strong><small>of 15,000 cap</small></div>
-                        <div><span>Voice now</span><strong>6</strong><small>of 30 seats</small></div>
-                        <div><span>Open reports</span><strong>2</strong><small>1 urgent</small></div>
-                      </div>
-                      <div class="console-log">
-                        <div class="console-log__head"><span>Audit trail</span><span>Preview</span></div>
-                        <ol>
-                          <li><span>10:42</span><strong>Mara</strong><em>Enabled slow mode in #lobby for 10 seconds.</em></li>
-                          <li><span>10:36</span><strong>Alfie</strong><em>Set Niko’s rank to Member. Cosmetic only.</em></li>
-                          <li><span>09:58</span><strong>System</strong><em>AI daily cap at 1,240 of 15,000 messages.</em></li>
-                        </ol>
-                      </div>
-                      <div class="console-actions">
-                        <button class="pill pill--outline pill--xs" type="button" data-console-action>Review reports <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
-                        <button class="pill pill--outline pill--xs" type="button" data-console-action>Kill switch</button>
-                      </div>
+                      <p>Ranks are only for show.</p>
+                      <small>Pick a rank card to preview how it looks. Nothing here changes your account.</small>
                     </div>
                   </div>
                 </div>
@@ -548,7 +522,7 @@
           <article class="creed__item reveal" style="--delay:.08s">
             <span class="creed__num">02</span>
             <h3>No status games.</h3>
-            <p>Ranks are cosmetic. Staff roles are set by the owner, never bought.</p>
+            <p>Ranks are cosmetic. Roles are set by the owner, never bought.</p>
           </article>
           <article class="creed__item reveal" style="--delay:.16s">
             <span class="creed__num">03</span>
@@ -582,7 +556,7 @@
     <div class="container">
       <div class="footer__top">
         <a class="brand brand--footer" href="#top" aria-label="Silicon home">
-          <img class="brand__mark" src="assets/icon.jpg" alt="" width="30" height="30">
+          <img class="brand__mark" src="assets/icon-128.jpg" alt="Silicon logo" width="30" height="30">
           <span class="brand__name">Silicon</span>
         </a>
         <p class="footer__line">A private home for text, voice, and the slower web.</p>
@@ -593,7 +567,7 @@
           <a href="#rooms" data-footer-room="browser">Browser</a>
           <a href="#rooms" data-footer-room="chat">Chat</a>
           <a href="#rooms" data-footer-room="voice">Voice</a>
-          <a href="#rooms" data-footer-room="studio">Ranks &amp; staff</a>
+          <a href="#rooms" data-footer-room="studio">Ranks &amp; roles</a>
         </div>
         <div>
           <h4>Inside</h4>
@@ -604,7 +578,14 @@
         </div>
         <div>
           <h4>Fine print</h4>
-          <p>Visual preview for Silicon. Accounts, voice rooms, AI, and the remote browser are not live in this build.</p>
+          <p>This landing page is a visual preview. Open Silicon to use your account, chat, AI and support.</p>
+          <div class="legal-links">
+            <a href="legal.html#privacy">Privacy policy</a>
+            <a href="legal.html#terms">Terms of service</a>
+            <a href="legal.html#cookies">Cookie policy</a>
+            <a href="legal.html#refunds">Refund policy</a>
+            <a href="legal.html#deletion">Data deletion</a>
+          </div>
         </div>
       </div>
       <div class="footer__base">
@@ -616,7 +597,12 @@
   </footer>
 
   <div class="toast" role="status" aria-live="polite" data-toast></div>
+  <div class="cookie-banner" data-cookie-banner role="region" aria-label="Cookie notice" hidden>
+    <p>Silicon uses one essential cookie to keep you signed in. No ads or tracking. <a href="legal.html#cookies">Cookie policy</a></p>
+    <button type="button" data-cookie-ok>Got it</button>
+  </div>
 
+  <script src="site-tools.js" defer></script>
   <script src="app.js"></script>
 </body>
 </html>

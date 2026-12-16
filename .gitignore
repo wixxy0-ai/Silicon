@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+.vercel/
+.cloud-attachments/
+.freebuff/
+public/
+Start-Silicon.cmd
+tmp-*

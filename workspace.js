@@ -7,7 +7,16 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const AI_CAP = 125;
   const STORE_KEY = 'silicon.app.v1';
-  const VIEW_TITLES = { home: 'Home', chat: 'Chat', voice: 'Voice', browser: 'Browser', ai: 'Silicon AI', ranks: 'Ranks', settings: 'Settings', support: 'Support', admin: 'Admin' };
+  const TOKEN_KEY = 'silicon.session.token.v1';
+  const API_BASE = String(window.SILICON_API_BASE || '').trim().replace(/\/+$/, '');
+  const getStoredToken = () => { try { return window.localStorage.getItem(TOKEN_KEY) || ''; } catch (error) { return ''; } };
+  const setStoredToken = (token) => {
+    try {
+      if (token) window.localStorage.setItem(TOKEN_KEY, String(token));
+      else window.localStorage.removeItem(TOKEN_KEY);
+    } catch (error) { /* storage may be blocked */ }
+  };
+  const VIEW_TITLES = { home: 'Home', chat: 'Chat', voice: 'Voice', browser: 'Browser', ai: 'Silicon AI', ranks: 'Ranks', settings: 'Settings', support: 'Support', admin: 'Manage' };
   const SUPPORT_TOPICS = [
     ['account help', 'Account help'], ['chat', 'Chat'], ['voice', 'Voice'],
     ['browser', 'Browser'], ['safety', 'Safety'], ['other', 'Other']
@@ -182,16 +191,21 @@
   }
 
   async function api(path, options = {}) {
-    const opts = { method: options.method || 'GET', credentials: 'same-origin', headers: {} };
+    const opts = { method: options.method || 'GET', credentials: API_BASE ? 'omit' : 'same-origin', headers: {} };
+    const token = getStoredToken();
+    if (token) opts.headers.Authorization = 'Bearer ' + token;
     if (options.body !== undefined) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(options.body);
     }
+    const url = API_BASE && path.charAt(0) === '/' ? API_BASE + path : path;
     let response;
     try {
-      response = await fetch(path, opts);
+      response = await fetch(url, opts);
     } catch (error) {
-      throw new Error('Cannot reach the Silicon server. Make sure it is running.');
+      throw new Error(API_BASE
+        ? 'Cannot reach the Silicon server. The laptop server may be offline.'
+        : 'Cannot reach the Silicon server. Make sure it is running.');
     }
     let data = null;
     try { data = await response.json(); } catch (error) { /* empty response */ }
@@ -236,8 +250,6 @@
     $$('[data-signup-only]').forEach((field) => { field.hidden = !signup; });
     const password = $('[data-auth-password]');
     if (password) password.setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
-    const demoFill = $('[data-demo-fill]');
-    if (demoFill) demoFill.disabled = signup || state.authBusy;
     hideAuthError();
   }
 
@@ -262,8 +274,6 @@
     if (submit) submit.disabled = false;
     if (label) label.textContent = state.authMode === 'signup' ? 'Create account' : 'Enter Silicon';
     if (guest) guest.disabled = false;
-    const demoFill = $('[data-demo-fill]');
-    if (demoFill) demoFill.disabled = state.authMode === 'signup';
   }
 
   function togglePassword() {
@@ -276,25 +286,13 @@
     button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   }
 
-  function fillDemoOwner() {
-    if (state.authBusy || state.authMode === 'signup') return;
-    const username = $('[data-auth-username]');
-    const password = $('[data-auth-password]');
-    if (username) username.value = 'alfie';
-    if (password) password.value = 'silicon-demo';
-    hideAuthError();
-    $('[data-auth-submit]')?.focus();
-  }
-
   function setAuthBusy(busy, signup) {
     state.authBusy = busy;
     const submit = $('[data-auth-submit]');
     const label = $('[data-auth-submit-label]');
     const guest = $('[data-guest-enter]');
-    const demoFill = $('[data-demo-fill]');
     if (submit) submit.disabled = busy;
     if (guest) guest.disabled = busy;
-    if (demoFill) demoFill.disabled = busy || signup;
     if (label) label.textContent = busy ? (signup ? 'Creating…' : 'Opening…') : (signup ? 'Create account' : 'Enter Silicon');
   }
 
@@ -305,6 +303,8 @@
     const usernameInput = $('[data-auth-username]');
     const passwordInput = $('[data-auth-password]');
     const emailInput = $('[data-auth-email]');
+    const ageBox = $('[data-auth-age]');
+    const termsBox = $('[data-auth-terms]');
     const username = (usernameInput?.value || '').trim();
     const password = passwordInput?.value || '';
     const email = (emailInput?.value || '').trim();
@@ -314,17 +314,22 @@
     if (!/[a-z0-9]/i.test(username)) { showAuthError('Use letters or numbers in your username.'); usernameInput?.focus(); return; }
     if (password.length < 6) { showAuthError('Use at least 6 characters for your password.'); passwordInput?.focus(); return; }
     if (signup && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showAuthError('Enter a valid email, or leave it empty.'); emailInput?.focus(); return; }
+    if (signup && !ageBox?.checked) { showAuthError('Confirm that you are 13 or older.'); ageBox?.focus(); return; }
+    if (signup && !termsBox?.checked) { showAuthError('Agree to the Terms and Privacy Policy to create an account.'); termsBox?.focus(); return; }
 
     setAuthBusy(true, signup);
     try {
       const payload = await api(signup ? '/api/auth/signup' : '/api/auth/login', {
         method: 'POST',
-        body: signup ? { username, password, email } : { username, password }
+        body: signup ? { username, password, email, ageConfirm: true, acceptTerms: true } : { username, password }
       });
       setAuthBusy(false, signup);
+      setStoredToken(payload.token || '');
       if (usernameInput) usernameInput.value = '';
       if (passwordInput) passwordInput.value = '';
       if (emailInput) emailInput.value = '';
+      if (ageBox) ageBox.checked = false;
+      if (termsBox) termsBox.checked = false;
       enterApp(payload.profile, payload.state);
     } catch (error) {
       setAuthBusy(false, signup);
@@ -341,6 +346,7 @@
     try {
       const payload = await api('/api/auth/guest', { method: 'POST' });
       setAuthBusy(false, state.authMode === 'signup');
+      setStoredToken(payload.token || '');
       enterApp(payload.profile, payload.state);
     } catch (error) {
       setAuthBusy(false, state.authMode === 'signup');
@@ -358,7 +364,6 @@
     $$('[data-auth-tab]').forEach((tab) => tab.addEventListener('click', () => setAuthMode(tab.dataset.authTab)));
     $('[data-auth-form]')?.addEventListener('submit', handleAuthSubmit);
     $('[data-auth-reveal]')?.addEventListener('click', togglePassword);
-    $('[data-demo-fill]')?.addEventListener('click', fillDemoOwner);
     $('[data-guest-enter]')?.addEventListener('click', handleGuestEnter);
     $$('[data-signout]').forEach((button) => button.addEventListener('click', () => { if (!button.disabled) signOut(); }));
     $$('[data-guest-login]').forEach((button) => button.addEventListener('click', async () => {
@@ -427,12 +432,13 @@
     if (requested && Object.prototype.hasOwnProperty.call(VIEW_TITLES, requested) && !(requested === 'admin' && !isStaff())) {
       routeTo(requested, { updateHash: false });
     } else {
-      if (requested === 'admin') toast('Staff tools need an admin account.');
+      if (requested === 'admin') toast('That page is not available.');
       routeTo('home', { replace: true });
     }
   }
 
   function leaveToAuth(message) {
+    setStoredToken('');
     window.clearTimeout(state.authTimer);
     window.clearTimeout(state.aiTimer);
     window.clearTimeout(state.clearTimer);
@@ -467,6 +473,10 @@
     ['[data-auth-username]', '[data-auth-password]', '[data-auth-email]'].forEach((selector) => {
       const input = $(selector);
       if (input) input.value = '';
+    });
+    ['[data-auth-age]', '[data-auth-terms]'].forEach((selector) => {
+      const box = $(selector);
+      if (box) box.checked = false;
     });
     const password = $('[data-auth-password]');
     if (password) password.type = 'password';
@@ -559,7 +569,7 @@
     let target = view;
     if (!Object.prototype.hasOwnProperty.call(VIEW_TITLES, target)) target = 'home';
     if (target === 'admin' && !isStaff()) {
-      toast('Admin tools need an admin account.');
+      toast('That page is not available.');
       target = 'home';
       options = Object.assign({}, options, { replace: true });
     }
@@ -642,6 +652,8 @@
     $$('[data-settings-member-fields]').forEach((node) => { node.hidden = profile.guest; });
     $$('[data-settings-password]').forEach((node) => { node.hidden = profile.guest; });
     $$('[data-settings-guest]').forEach((node) => { node.hidden = !profile.guest; });
+    const deleteAccount = $('[data-delete-account]');
+    if (deleteAccount) deleteAccount.hidden = profile.guest;
 
     const seatCount = state.members.filter((user) => user.kind !== 'ai' && user.role !== 'guest').length;
     $$('[data-home-seats]').forEach((node) => { node.textContent = seatCount + ' of 100 seats filled'; });
@@ -672,10 +684,10 @@
     $$('[data-ai-quota-text]').forEach((node) => { node.textContent = quotaText; });
     $$('[data-ai-sidebar-text]').forEach((node) => { node.textContent = quotaText; });
     $$('[data-ai-meter]').forEach((node) => { node.style.transform = 'scaleX(' + percent + ')'; });
-    $$('[data-home-ai-meta]').forEach((node) => { node.textContent = staff ? 'Unlimited for staff' : left + ' messages left'; });
-    $$('[data-home-ai-foot]').forEach((node) => { node.textContent = staff ? 'AI: unlimited for staff' : 'AI: ' + left + ' messages left'; });
-    $$('[data-ai-sidebar-note]').forEach((node) => { node.textContent = staff ? 'Staff accounts have no cap.' : '125 messages this cycle'; });
-    $$('[data-ai-quota-note]').forEach((node) => { node.textContent = staff ? 'You are staff. Messages are unlimited.' : '125 messages per person. Staff accounts have no cap.'; });
+    $$('[data-home-ai-meta]').forEach((node) => { node.textContent = staff ? 'Unlimited' : left + ' messages left'; });
+    $$('[data-home-ai-foot]').forEach((node) => { node.textContent = staff ? 'AI: unlimited' : 'AI: ' + left + ' messages left'; });
+    $$('[data-ai-sidebar-note]').forEach((node) => { node.textContent = staff ? 'No message cap.' : '125 messages this cycle'; });
+    $$('[data-ai-quota-note]').forEach((node) => { node.textContent = staff ? 'Messages are unlimited.' : '125 messages per person.'; });
 
     const limited = !staff && left <= 0;
     const input = $('[data-ai-input]');
@@ -690,12 +702,12 @@
     const connected = Boolean(ai.configured);
     const note = $('[data-ai-compose-note]');
     if (note) {
-      if (limited) note.textContent = 'You have used all 125 messages for this cycle. Staff accounts have no cap.';
+      if (limited) note.textContent = 'You have used all 125 messages for this cycle.';
       else if (!connected) note.textContent = staff
-        ? 'Silicon AI is not connected. Add a Google Gemini key in Admin → AI accounts.'
-        : 'Silicon AI is not connected yet. Ask an admin to add a Google Gemini key.';
+        ? 'Silicon AI is not connected. Add a Google Gemini key in Manage → AI accounts.'
+        : 'Silicon AI is not connected yet.';
       else note.textContent = (staff
-        ? 'Connected to Google Gemini. Silicon AI can make mistakes. Staff accounts have no message cap.'
+        ? 'Connected to Google Gemini. Silicon AI can make mistakes.'
         : 'Connected to Google Gemini. Silicon AI can make mistakes. Messages are limited to 125 per person.');
     }
   }
@@ -719,7 +731,7 @@
     const input = $('[data-app-chat-input]');
     if (input) {
       input.disabled = guest || locked;
-      const placeholder = guest ? 'Sign in to send messages' : locked ? 'Channel locked by staff' : 'Message #' + (meta.title || channel.title);
+      const placeholder = guest ? 'Sign in to send messages' : locked ? 'Channel locked' : 'Message #' + (meta.title || channel.title);
       input.placeholder = placeholder;
       input.setAttribute('aria-label', placeholder);
     }
@@ -798,7 +810,7 @@
     people.sort((a, b) => (order[a.role] == null ? 9 : order[a.role]) - (order[b.role] == null ? 9 : order[b.role]) || String(a.name).localeCompare(String(b.name)));
     const groups = [
       { label: 'Owner', items: people.filter((u) => u.role === 'owner') },
-      { label: 'Admin', items: people.filter((u) => u.role === 'host') },
+      { label: 'Host', items: people.filter((u) => u.role === 'host') },
       { label: 'AI moderators', items: people.filter((u) => u.isAi) },
       { label: 'Members', items: people.filter((u) => !u.isAi && u.role !== 'owner' && u.role !== 'host') }
     ];
@@ -849,7 +861,7 @@
     const sub = $('[data-app-chat-sub]');
     if (sub) {
       const flags = [];
-      if (data.locked) flags.push('Locked by staff');
+      if (data.locked) flags.push('Locked');
       if (data.slowSeconds > 0) flags.push('Slow mode ' + data.slowSeconds + 's');
       sub.textContent = data.sub + (flags.length ? ' · ' + flags.join(' · ') : '');
     }
@@ -1242,7 +1254,7 @@
   }
 
   function rankRowTag(rank) {
-    const tags = { Founder: 'Owner', Host: 'Staff', Moderator: 'Moderator', Member: 'Open', Guest: 'Visitor' };
+    const tags = { Founder: 'Owner', Host: 'Host', Moderator: 'Moderator', Member: 'Open', Guest: 'Visitor' };
     return tags[rank.name] || (rank.builtin ? 'Built-in' : 'Custom');
   }
 
@@ -1283,7 +1295,7 @@
     const yours = $('[data-rank-yours]');
     if (yours) yours.textContent = current;
     const note = $('[data-rank-note]');
-    if (note) note.textContent = state.profile && key === current ? 'This is your rank.' : 'Cosmetic preview. Admins set ranks in the admin area.';
+    if (note) note.textContent = state.profile && key === current ? 'This is your rank.' : 'Cosmetic preview. Ranks are set by the owner.';
   }
 
   function initRanks() {
@@ -1340,6 +1352,7 @@
       if (submit) submit.disabled = true;
       try {
         const result = await api('/api/me/password', { method: 'POST', body: { currentPassword, newPassword } });
+        if (result.token) setStoredToken(result.token);
         passwordForm.reset();
         toast(result.message || 'Password changed.');
       } catch (error) {
@@ -1390,6 +1403,36 @@
       clearButton.textContent = 'Clear local data';
       try { await api('/api/auth/logout', { method: 'POST' }); } catch (error) { /* ignore */ }
       leaveToAuth('Local data cleared. Signed out.');
+    });
+
+    const deleteButton = $('[data-delete-account]');
+    let deleteArmed = false;
+    let deleteTimer = 0;
+    const resetDeleteButton = () => {
+      deleteArmed = false;
+      window.clearTimeout(deleteTimer);
+      if (deleteButton) { deleteButton.textContent = 'Delete account'; deleteButton.disabled = false; }
+    };
+    deleteButton?.addEventListener('click', async () => {
+      if (!state.profile || state.profile.guest) return;
+      if (!deleteArmed) {
+        deleteArmed = true;
+        deleteButton.textContent = 'Tap again to delete';
+        window.clearTimeout(deleteTimer);
+        deleteTimer = window.setTimeout(resetDeleteButton, 4200);
+        return;
+      }
+      window.clearTimeout(deleteTimer);
+      deleteButton.disabled = true;
+      try {
+        await api('/api/me', { method: 'DELETE' });
+        resetDeleteButton();
+        leaveToAuth('Account deleted.');
+      } catch (error) {
+        resetDeleteButton();
+        if (error.status === 401) return leaveToAuth('Session ended. Sign in again.');
+        toast(error.message || 'Could not delete the account.');
+      }
     });
   }
 
@@ -1470,13 +1513,13 @@
 
   /* ---------- Admin ---------- */
   const ADMIN_TABS = ['modmenu', 'members', 'ranks', 'moderation', 'ai', 'support'];
-  const BUILTIN_RANK_TAGS = { Founder: 'Owner', Host: 'Staff', Moderator: 'Moderator', Member: 'Open', Guest: 'Visitor' };
+  const BUILTIN_RANK_TAGS = { Founder: 'Owner', Host: 'Host', Moderator: 'Moderator', Member: 'Open', Guest: 'Visitor' };
 
   function adminTemplate() {
     return `
       <header class="admin-head">
         <div>
-          <p class="eyebrow">Admin</p>
+          <p class="eyebrow">Private</p>
           <h1 class="page-title page-title--xl">Control room.</h1>
           <p class="admin-sub">Signed in as <strong data-admin-signedin>Alfie</strong>. Actions save to the server and write to the audit log.</p>
         </div>
@@ -1485,7 +1528,7 @@
           <button class="pill pill--ghost pill--xxs" type="button" data-admin-refresh><svg class="icon" aria-hidden="true"><use href="#i-reload"></use></svg> Refresh</button>
         </div>
       </header>
-      <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+      <div class="admin-tabs" role="tablist" aria-label="Manage sections">
         <button class="admin-tab is-active" type="button" role="tab" id="admin-tab-modmenu" aria-selected="true" aria-controls="admin-panel-modmenu" data-admin-tab="modmenu">Mod menu</button>
         <button class="admin-tab" type="button" role="tab" id="admin-tab-members" aria-selected="false" aria-controls="admin-panel-members" data-admin-tab="members" tabindex="-1">Members</button>
         <button class="admin-tab" type="button" role="tab" id="admin-tab-ranks" aria-selected="false" aria-controls="admin-panel-ranks" data-admin-tab="ranks" tabindex="-1">Ranks</button>
@@ -2689,6 +2732,7 @@
       const payload = await api('/api/me');
       if (payload && payload.profile && payload.state) enterApp(payload.profile, payload.state);
     } catch (error) {
+      if (error && error.status === 401) setStoredToken('');
       /* No active session; stay on the auth page. */
     }
   }

@@ -328,7 +328,7 @@
       },
       ai: {
         title: 'Silicon AI',
-        sub: 'A quiet helper. 125 messages per person, unlimited for staff.',
+        sub: 'A quiet helper. 125 messages per person.',
         count: '125 left',
         placeholder: 'Ask Silicon AI…',
         msgs: [
@@ -435,12 +435,12 @@
     }
 
     function aiReply(prompt, left) {
-      if (left === 0) return 'That was your last message for this cycle. The counter resets next month. Staff accounts have no cap.';
+      if (left === 0) return 'That was your last message for this cycle. The counter resets next month.';
       const text = prompt.toLowerCase();
       if (text.includes('voice') || text.includes('call')) return 'Voice rooms are built for small groups. A room can hold up to 30 people, and push-to-talk keeps things calm. Open the Voice tab to step into the Lounge preview.';
       if (text.includes('browser') || text.includes('proxy') || text.includes('web')) return 'The browser runs on Silicon servers. Look for the Remote tag beside the address bar, and keep banking or primary email out of it for now.';
-      if (text.includes('rank') || text.includes('role') || text.includes('staff')) return 'Ranks are cosmetic. Staff roles are fixed and set by the owner. Switch on staff mode in the Studio tab to see how the tools stay separate.';
-      if (/\b(hi|hello|hey)\b/.test(text)) return 'Hello. I am the preview helper. Ask me about voice, the browser, ranks, or staff mode. You have ' + left + ' messages left.';
+      if (text.includes('rank') || text.includes('role')) return 'Ranks are cosmetic. Roles are set by the owner. Open the Studio tab to preview how rank cards look.';
+      if (/\b(hi|hello|hey)\b/.test(text)) return 'Hello. I am the preview helper. Ask me about voice, the browser, or ranks. You have ' + left + ' messages left.';
       return 'A good next step is to keep the first room small: invite a few people you trust, open one channel, and add the rest when you need it.';
     }
 
@@ -461,7 +461,7 @@
       if (!data) return;
 
       if (activeChannel === 'ai' && aiLeft <= 0) {
-        toast('AI limit reached. Staff accounts have no cap.');
+        toast('AI limit reached for this cycle.');
         return;
       }
 
@@ -622,28 +622,7 @@
   /* ---------- 04 · Studio preview ---------- */
   const studioApp = $('.studio-app');
   if (studioApp) {
-    const staffToggle = $('[data-studio-toggle]', studioApp);
-    const consoleIdle = $('[data-console-idle]', studioApp);
-    const consolePanel = $('[data-console-panel]', studioApp);
-    const studioTitle = $('[data-studio-title]', studioApp);
     const rankCards = $$('.rank-card', studioApp);
-    let staffOn = false;
-
-    if (consolePanel) consolePanel.setAttribute('aria-hidden', 'true');
-
-    staffToggle?.addEventListener('click', () => {
-      staffOn = !staffOn;
-      staffToggle.setAttribute('aria-pressed', String(staffOn));
-      studioApp.classList.toggle('is-staff', staffOn);
-      consoleIdle?.classList.toggle('is-hidden', staffOn);
-      if (consolePanel) {
-        consolePanel.classList.toggle('is-visible', staffOn);
-        consolePanel.setAttribute('aria-hidden', String(!staffOn));
-      }
-      if (studioTitle) studioTitle.textContent = staffOn ? 'Staff console.' : 'Ranks & roles.';
-      toast(staffOn ? 'Staff mode on — preview tools only.' : 'Staff mode off.');
-    });
-
     rankCards.forEach((card) => {
       card.addEventListener('click', () => {
         rankCards.forEach((item) => {
@@ -653,10 +632,6 @@
         });
         toast(card.dataset.rank + ' rank preview. Ranks are cosmetic.');
       });
-    });
-
-    $$('[data-console-action]', studioApp).forEach((button) => {
-      button.addEventListener('click', () => toast('Preview only — staff tools are not connected.'));
     });
   }
 

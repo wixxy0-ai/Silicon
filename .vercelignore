@@ -1,0 +1,7 @@
+data/
+.cloud-attachments/
+.freebuff/
+public/
+node_modules/
+Start-Silicon.cmd
+tmp-*
