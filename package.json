@@ -1,0 +1,11 @@
+{
+  "name": "silicon",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node scripts/build-public.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

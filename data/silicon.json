@@ -1,0 +1,429 @@
+{
+  "meta": {
+    "version": 1,
+    "createdAt": "2026-12-16T20:29:03.635Z"
+  },
+  "users": [
+    {
+      "id": "u_owner",
+      "kind": "human",
+      "username": "alfie",
+      "name": "Alfie",
+      "email": "",
+      "role": "owner",
+      "rank": "Founder",
+      "passwordHash": "ddade878e1df16c30984e864e522addc:1f1ee57b97f2daa81a2b57f67df01867f2312923f0e86b94be69e49f101c9bd41ac12fa7d9511a28364d95a2489599c02cd362ca8d7b4ef8a3c2bda859aa6ac5",
+      "aiLeft": 125,
+      "joinedAt": "2026-12-16T20:29:03.635Z",
+      "sessionVersion": 0,
+      "timeoutUntil": null,
+      "bio": "",
+      "avatarColor": "",
+      "showAiTag": false,
+      "keyId": null
+    },
+    {
+      "id": "u_host",
+      "kind": "human",
+      "username": "mara",
+      "name": "Mara",
+      "email": "",
+      "role": "host",
+      "rank": "Host",
+      "passwordHash": "d10d86f4d2791f6229a0cdb3370d9a0f:6b093a50fd4df1734d7f9338ca5c22eda4424e7ecf3b4b9203d7d724d7b3efafed078d8266e256d1a9b0b7169460a5e12a673bd16ce555ad58ef2006d0ff3533",
+      "aiLeft": 125,
+      "joinedAt": "2026-12-16T20:29:03.635Z",
+      "sessionVersion": 0,
+      "timeoutUntil": null,
+      "bio": "",
+      "avatarColor": "",
+      "showAiTag": false,
+      "keyId": null
+    },
+    {
+      "id": "u_jules",
+      "kind": "human",
+      "username": "jules",
+      "name": "Jules",
+      "email": "",
+      "role": "member",
+      "rank": "Member",
+      "passwordHash": "d4820e6fddd3e5c72170714cf15a8da5:997dc3a9eeeba259bad21d32b0e4a9a7ca007270ba37c30b6d50588cffba01b15dac375e43f3f077b514e1af531a63f3bc4c8cd1afe4f9f7906fa78168af7b58",
+      "aiLeft": 125,
+      "joinedAt": "2026-12-16T20:29:03.635Z",
+      "sessionVersion": 0,
+      "timeoutUntil": null,
+      "bio": "",
+      "avatarColor": "",
+      "showAiTag": false,
+      "keyId": null
+    },
+    {
+      "id": "u_niko",
+      "kind": "human",
+      "username": "niko",
+      "name": "Niko",
+      "email": "",
+      "role": "member",
+      "rank": "Member",
+      "passwordHash": "9e106aa59a17851c4eebf9ba3ded4679:f822a38f8bbcd4ed3d700d5415943ab0e20ecea272fc807e63ec01cfebf1e43519d8353087f52a4239ba3e651bba95b2f8dda710fe743c5b24c854fa648cadd1",
+      "aiLeft": 125,
+      "joinedAt": "2026-12-16T20:29:03.635Z",
+      "sessionVersion": 0,
+      "timeoutUntil": null,
+      "bio": "",
+      "avatarColor": "",
+      "showAiTag": false,
+      "keyId": null
+    },
+    {
+      "id": "u_sana",
+      "kind": "human",
+      "username": "sana",
+      "name": "Sana",
+      "email": "",
+      "role": "member",
+      "rank": "Member",
+      "passwordHash": "96c1a2c54c0269d64eda02c79df08c6b:de0f4eba92de30ea07749a3c8ea09d8782c8cad57d0d8e2221cc2a12e7c0c71c6ec12b4724c76c2bf363a035f93da7c6d448826145fa444c3934b65c7cd3ec56",
+      "aiLeft": 125,
+      "joinedAt": "2026-12-16T20:29:03.635Z",
+      "sessionVersion": 0,
+      "timeoutUntil": null,
+      "bio": "",
+      "avatarColor": "",
+      "showAiTag": false,
+      "keyId": null
+    },
+    {
+      "id": "u_ivo",
+      "kind": "human",
+      "username": "ivo",
+      "name": "Ivo",
+      "email": "",
+      "role": "member",
+      "rank": "Member",
+      "passwordHash": "9e9c59bea98bb9cffbefefc01bc3ba47:8c918a4bc419e5fdd88adc237b67dce02a2477dc3588f8536ba94efca87b24cc6b32bacf38448e994e31379c3f2776dba9f144fd9d83bf5b8e54a7d0c7153d5a",
+      "aiLeft": 125,
+      "joinedAt": "2026-12-16T20:29:03.635Z",
+      "sessionVersion": 0,
+      "timeoutUntil": null,
+      "bio": "",
+      "avatarColor": "",
+      "showAiTag": false,
+      "keyId": null
+    }
+  ],
+  "ranks": [
+    {
+      "id": "founder",
+      "name": "Founder",
+      "desc": "The owner’s mark. Full access.",
+      "priority": 500,
+      "builtin": true,
+      "mark": "F"
+    },
+    {
+      "id": "host",
+      "name": "Host",
+      "desc": "For the people who keep the room warm.",
+      "priority": 100,
+      "builtin": true,
+      "mark": "H"
+    },
+    {
+      "id": "moderator",
+      "name": "Moderator",
+      "desc": "Keeps chat calm. AI moderators use this rank by default.",
+      "priority": 50,
+      "builtin": true,
+      "mark": "M"
+    },
+    {
+      "id": "member",
+      "name": "Member",
+      "desc": "A quiet badge. No extra power.",
+      "priority": 10,
+      "builtin": true,
+      "mark": "M"
+    },
+    {
+      "id": "guest",
+      "name": "Guest",
+      "desc": "Reads chat. Needs an account to join.",
+      "priority": 0,
+      "builtin": true,
+      "mark": "G"
+    }
+  ],
+  "channels": {
+    "lobby": {
+      "title": "lobby",
+      "sub": "General talk, links, and quiet hellos.",
+      "locked": false,
+      "slowSeconds": 0
+    },
+    "introductions": {
+      "title": "introductions",
+      "sub": "One hello, so we know who is in the room.",
+      "locked": false,
+      "slowSeconds": 0
+    },
+    "off-topic": {
+      "title": "off-topic",
+      "sub": "Tea, weather, and other small things.",
+      "locked": false,
+      "slowSeconds": 0
+    },
+    "links": {
+      "title": "links",
+      "sub": "Things worth reading, kept short.",
+      "locked": false,
+      "slowSeconds": 0
+    }
+  },
+  "messages": {
+    "lobby": [
+      {
+        "id": "m_8434ab2c31",
+        "channel": "lobby",
+        "authorId": "u_host",
+        "name": "Mara",
+        "tag": "Host",
+        "time": "17:36",
+        "text": "Evening, all. The Lounge is open if anyone wants to talk instead of type.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_b858b1e902",
+        "channel": "lobby",
+        "authorId": "u_jules",
+        "name": "Jules",
+        "tag": "Member",
+        "time": "17:37",
+        "text": "Joining for ten minutes after I make tea.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_2d672efdf7",
+        "channel": "lobby",
+        "authorId": "u_niko",
+        "name": "Niko",
+        "tag": "Member",
+        "time": "17:38",
+        "text": "I dropped the new reading list in #links. Two short pieces, no doom.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_cbffaac164",
+        "channel": "lobby",
+        "authorId": "u_owner",
+        "name": "Alfie",
+        "tag": "Founder",
+        "time": "17:39",
+        "text": "Nice. Keep it quiet in here tonight. Slow mode stays off unless it gets busy.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_a3fe73ca83",
+        "channel": "lobby",
+        "authorId": "u_sana",
+        "name": "Sana",
+        "tag": "Member",
+        "time": "17:41",
+        "text": "Quiet is good. I am mostly reading tonight.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      }
+    ],
+    "introductions": [
+      {
+        "id": "m_5e264c8463",
+        "channel": "introductions",
+        "authorId": "u_sana",
+        "name": "Sana",
+        "tag": "Member",
+        "time": "16:02",
+        "text": "Hello. I make small fonts and read too much. Learning to solder this winter.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_649e85e35b",
+        "channel": "introductions",
+        "authorId": "u_ivo",
+        "name": "Ivo",
+        "tag": "Member",
+        "time": "16:10",
+        "text": "Ivo here. I take photos of empty stations and long roads. Happy to be here.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_05339d14e4",
+        "channel": "introductions",
+        "authorId": "u_host",
+        "name": "Mara",
+        "tag": "Host",
+        "time": "16:12",
+        "text": "Welcome both. Take a seat in #lobby or the Lounge whenever you like.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      }
+    ],
+    "off-topic": [
+      {
+        "id": "m_c6b0b916f3",
+        "channel": "off-topic",
+        "authorId": "u_jules",
+        "name": "Jules",
+        "tag": "Member",
+        "time": "15:40",
+        "text": "It is dark at 4pm and I have decided to like it.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_fe2c181354",
+        "channel": "off-topic",
+        "authorId": "u_niko",
+        "name": "Niko",
+        "tag": "Member",
+        "time": "15:43",
+        "text": "Dark at 4, soup at 5. That is the whole plan.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_3b081f47bf",
+        "channel": "off-topic",
+        "authorId": "u_host",
+        "name": "Mara",
+        "tag": "Host",
+        "time": "15:45",
+        "text": "Correct on both counts.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      }
+    ],
+    "links": [
+      {
+        "id": "m_ce8b3f603a",
+        "channel": "links",
+        "authorId": "u_niko",
+        "name": "Niko",
+        "tag": "Member",
+        "time": "14:20",
+        "text": "Field Notes, issue 04 — “The case for a slower internet.” Six minutes, worth it.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      },
+      {
+        "id": "m_d8c3eed1b1",
+        "channel": "links",
+        "authorId": "u_host",
+        "name": "Mara",
+        "tag": "Host",
+        "time": "14:24",
+        "text": "Radio Silence is a good companion for it. Both are open in the Browser.",
+        "createdAt": "2026-12-16T20:29:03.635Z",
+        "deleted": false,
+        "isAi": false,
+        "showAiTag": false,
+        "avatarColor": ""
+      }
+    ]
+  },
+  "reports": [],
+  "logs": [
+    {
+      "id": "log_f0840ab2df",
+      "at": "2026-12-16T20:17:04.211Z",
+      "time": "20:17",
+      "actor": "Mara",
+      "text": "Reviewed report #14 — a link post. No action needed.",
+      "tag": "Closed"
+    },
+    {
+      "id": "log_4b05ac8469",
+      "at": "2026-12-16T19:54:04.246Z",
+      "time": "19:54",
+      "actor": "Alfie",
+      "text": "Set Niko’s rank to Member. Cosmetic only.",
+      "tag": "Rank"
+    },
+    {
+      "id": "log_0b898f53da",
+      "at": "2026-12-16T19:19:04.246Z",
+      "time": "19:19",
+      "actor": "System",
+      "text": "Server started. Local data file ready.",
+      "tag": "System"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "t_f7f3be0542",
+      "subject": "Cannot sign in after clearing browser",
+      "fromName": "Jules",
+      "fromUsername": "jules",
+      "createdById": "u_jules",
+      "topic": "account help",
+      "status": "open",
+      "body": "I cleared my browser and forgot my password.",
+      "createdAt": "2026-12-16T20:17:04.247Z"
+    },
+    {
+      "id": "t_9e60949979",
+      "subject": "Where do downloads go?",
+      "fromName": "Niko",
+      "fromUsername": "niko",
+      "createdById": "u_niko",
+      "topic": "browser",
+      "status": "waiting",
+      "body": "I opened the shelf but I cannot find the file.",
+      "createdAt": "2026-12-16T19:48:04.247Z"
+    }
+  ],
+  "keys": [],
+  "settings": {}
+}
