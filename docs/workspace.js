@@ -192,6 +192,7 @@
 
   async function api(path, options = {}) {
     const opts = { method: options.method || 'GET', credentials: API_BASE ? 'omit' : 'same-origin', headers: {} };
+    if (API_BASE) opts.headers['ngrok-skip-browser-warning'] = 'true';
     const token = getStoredToken();
     if (token) opts.headers.Authorization = 'Bearer ' + token;
     if (options.body !== undefined) {

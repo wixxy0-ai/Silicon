@@ -7,3 +7,5 @@ data/
 public/
 Start-Silicon.cmd
 tmp-*
+
+tools/

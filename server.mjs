@@ -521,7 +521,7 @@ async function handleApi(req, res, url) {
   // API CORS. Cross-origin clients use a bearer token; no cross-site cookies are needed.
   if (url.pathname.startsWith('/api/')) {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, ngrok-skip-browser-warning');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
     res.setHeader('Access-Control-Max-Age', '600');
     if (method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
