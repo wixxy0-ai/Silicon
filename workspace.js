@@ -2274,12 +2274,8 @@
     return (ids || []).map((id) => map.get(id)).filter(Boolean);
   }
 
-  function topPlayedGames(catalog, plays) {
-    return catalog.games.slice().sort((a, b) => {
-      const left = Number(b.plays || 0) + Number(plays[b.id] || 0) * 5000;
-      const right = Number(a.plays || 0) + Number(plays[a.id] || 0) * 5000;
-      return left - right;
-    });
+  function topPlayedGames(catalog) {
+    return catalog.games.slice().sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0));
   }
 
   function gameCardHTML(game) {
@@ -2300,10 +2296,9 @@
       return;
     }
     const total = catalog.games.length;
-    const plays = loadGamePlays();
     const labels = ['All', 'Top played', 'Most played', 'Popular'].concat(catalog.categories || []);
     if (!labels.includes(state.gamesFilter)) state.gamesFilter = 'All';
-    const topAll = topPlayedGames(catalog, plays);
+    const topAll = topPlayedGames(catalog);
     const mostAll = gameListFromIds(catalog, catalog.sections && catalog.sections.most);
     const popularAll = gameListFromIds(catalog, catalog.sections && catalog.sections.popular);
     const byCategory = (name) => catalog.games.filter((game) => game.category === name).sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0));
