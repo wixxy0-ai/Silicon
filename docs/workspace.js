@@ -2382,18 +2382,12 @@
     loading.hidden = false;
     loading.classList.remove('is-error');
     loading.textContent = 'Loading ' + game.title + '…';
-    if (game.external || game.proxyPath) {
-      const rawTarget = game.proxyPath || game.sourceUrl || '';
-      const target = /^https?:/i.test(rawTarget) ? rawTarget : (API_BASE || '') + rawTarget;
-      if (token !== gameLoadToken || modal.hidden || !target) return;
-      frame.onload = () => { if (token === gameLoadToken) loading.hidden = true; };
-      frame.removeAttribute('srcdoc');
-      frame.src = target + (options && options.reload ? (target.includes('?') ? '&' : '?') + 't=' + Date.now() : '');
-      return;
-    }
     let html = GAME_CACHE.get(game.id);
     if (!html) {
-      const url = (API_BASE || '') + '/Offline-HTML-Games-Pack-master/offline/' + encodeURIComponent(game.file);
+      const externalPath = game.proxyPath || '';
+      const url = externalPath
+        ? (/^https?:/i.test(externalPath) ? externalPath : (API_BASE || '') + externalPath)
+        : (API_BASE || '') + '/Offline-HTML-Games-Pack-master/offline/' + encodeURIComponent(game.file);
       try {
         const response = await fetch(url, { headers: API_BASE ? { 'ngrok-skip-browser-warning': 'true' } : {} });
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -2447,12 +2441,7 @@
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       if (target.closest('[data-game-close]')) { closeGame(); return; }
-      if (target.closest('[data-game-reload]') && gameModalId) {
-        const current = gameById(gameModalId);
-        if (current && (current.external || current.proxyPath)) openGame(gameModalId, { count: false, reload: true });
-        else { GAME_CACHE.delete(gameModalId); openGame(gameModalId, { count: false }); }
-        return;
-      }
+      if (target.closest('[data-game-reload]') && gameModalId) { GAME_CACHE.delete(gameModalId); openGame(gameModalId, { count: false }); return; }
       if (target.closest('[data-game-fullscreen]')) {
         const stage = $('.game-modal__stage', modal);
         if (stage && typeof stage.requestFullscreen === 'function') stage.requestFullscreen().catch(() => {});

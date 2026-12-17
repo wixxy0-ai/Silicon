@@ -1233,12 +1233,64 @@ function serveStatic(req, res, pathname) {
 
 /* ---------- SteezyStunter proxy ---------- */
 const STEEZY_ORIGIN = 'https://steezystunter.netlify.app';
+const STEEZY_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36';
+async function fetchSteezyText(rel, signal) {
+  const target = new URL(rel, STEEZY_ORIGIN + '/');
+  if (target.origin !== STEEZY_ORIGIN) throw new Error('Bad SteezyStunter asset path');
+  const response = await fetch(target, { redirect: 'follow', signal, headers: { 'User-Agent': STEEZY_UA } });
+  if (!response.ok) throw new Error('SteezyStunter HTTP ' + response.status);
+  return await response.text();
+}
+async function buildSteezyBundle() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    let html = await fetchSteezyText('/', controller.signal);
+    const links = [...html.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi)];
+    for (const match of links) {
+      const tag = match[0];
+      const hrefMatch = tag.match(/\bhref=["']([^"']+)["']/i);
+      if (!hrefMatch) continue;
+      const href = hrefMatch[1];
+      if (/^(?:https?:)?\/\//i.test(href) || href.startsWith('data:')) continue;
+      const css = await fetchSteezyText(href, controller.signal);
+      const safeCss = css.replace(/<\/style/gi, '<\\/style');
+      html = html.replace(tag, () => '<style data-steezy-source="' + href.replace(/"/g, '') + '">' + safeCss + '</style>');
+    }
+    const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi)];
+    for (const match of scripts) {
+      const tag = match[0];
+      const src = match[1];
+      if (/^(?:https?:)?\/\//i.test(src) || src.startsWith('data:')) continue;
+      const js = await fetchSteezyText(src, controller.signal);
+      const safeJs = js.replace(/<\/script/gi, '<\\/script');
+      const openTag = (tag.match(/^<script\b[^>]*>/i) || ['<script>'])[0].replace(/\s+src=["'][^"']*["']/i, '');
+      html = html.replace(tag, () => openTag + safeJs + '</script>');
+    }
+    return html;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function serveSteezy(req, res, url) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'ngrok-skip-browser-warning, Content-Type');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { 'Content-Type': 'text/plain' }); res.end('Method not allowed'); return; }
+  if (url.pathname === '/steezy/bundle') {
+    try {
+      const html = await buildSteezyBundle();
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' });
+      if (req.method === 'HEAD') res.end(); else res.end(html);
+    } catch (error) {
+      const timedOut = error && error.name === 'AbortError';
+      const message = '<!doctype html><meta charset="utf-8"><body style="margin:0;background:#08090a;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh">' + (timedOut ? 'SteezyStunter took too long to load. Press Reload to try again.' : 'Could not open SteezyStunter. Press Reload to try again.') + '</body>';
+      res.writeHead(502, { 'Content-Type': 'text/html; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+      if (req.method === 'HEAD') res.end(); else res.end(message);
+    }
+    return;
+  }
   if (url.pathname === '/steezy') { res.writeHead(302, { Location: '/steezy/' + url.search }); res.end(); return; }
   let target;
   try {
@@ -1253,7 +1305,7 @@ async function serveSteezy(req, res, url) {
       method: 'GET',
       redirect: 'follow',
       signal: controller.signal,
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36' }
+      headers: { 'User-Agent': STEEZY_UA }
     });
     if (upstream.url && new URL(upstream.url).origin !== STEEZY_ORIGIN) { res.writeHead(502, { 'Content-Type': 'text/plain' }); res.end('Could not open SteezyStunter.'); return; }
     const body = Buffer.from(await upstream.arrayBuffer());
