@@ -17,17 +17,26 @@ $token = ''
 if (Test-Path $tokenFile) { $token = (Get-Content $tokenFile -Raw).Trim() }
 if ($token.Length -lt 10) {
   Write-Host ''
-  Write-Host 'One-time setup: paste your free ngrok authtoken.'
-  Write-Host 'Get it from https://dashboard.ngrok.com/get-started/your-authtoken'
-  $secure = Read-Host 'Authtoken (hidden)' -AsSecureString
-  $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-  try { $token = [Runtime.InteropServices.Marshal]::PtrToStringAuto($ptr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
-  $token = $token.Trim()
-  if ($token.Length -lt 10) { Write-Host 'No token entered. Stopped.'; exit 1 }
-  Set-Content -Path $tokenFile -Value $token -NoNewline -Encoding ASCII
-  Write-Host 'Token saved for next time.'
+  Write-Host 'One-time setup: get a free token from https://dashboard.ngrok.com/get-started/your-authtoken'
+  & (Join-Path $PSScriptRoot 'save-ngrok-token.ps1')
+  if (-not (Test-Path $tokenFile)) { exit 1 }
+  $token = (Get-Content $tokenFile -Raw).Trim()
+  if ($token.Length -lt 10) { exit 1 }
 }
 $env:NGROK_AUTHTOKEN = $token
+
+try {
+  $existingInfo = Invoke-RestMethod -Uri 'http://127.0.0.1:4040/api/tunnels' -TimeoutSec 2
+  $existingTunnel = $existingInfo.tunnels | Where-Object { $_.public_url -match '^https://' } | Select-Object -First 1
+  if ($existingTunnel -and $existingTunnel.public_url) {
+    $existingUrl = [string]$existingTunnel.public_url
+    Write-Host ''
+    Write-Host 'Backend tunnel link:' $existingUrl
+    Write-Host 'Tunnel is already running.'
+    & node (Join-Path $root 'scripts\update-pages-config.mjs') $existingUrl
+    exit 0
+  }
+} catch { }
 
 if (Test-Path $log) { Remove-Item $log -Force -ErrorAction SilentlyContinue }
 if (Test-Path $errLog) { Remove-Item $errLog -Force -ErrorAction SilentlyContinue }
@@ -40,7 +49,7 @@ for ($i = 0; $i -lt 40; $i++) {
   Start-Sleep -Milliseconds 750
   if (Test-Path $log) {
     $text = Get-Content $log -Raw -ErrorAction SilentlyContinue
-    if ($text -match 'https://[a-z0-9.-]+\.ngrok-free\.app') { $url = $Matches[0]; break }
+    if ($text -match 'https://[a-z0-9.-]+\.ngrok-free\.(app|dev)') { $url = $Matches[0]; break }
   }
   if ($proc.HasExited) { break }
 }

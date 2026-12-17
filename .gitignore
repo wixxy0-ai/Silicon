@@ -6,6 +6,7 @@ data/
 .freebuff/
 public/
 Start-Silicon.cmd
+Setup-Ngrok-Token.cmd
 tmp-*
 
 tools/

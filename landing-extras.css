@@ -1,0 +1,9 @@
+/* Landing page: real feature cards (no demo rooms). */
+.rooms-real-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 28px; }
+.rooms-real-card { position: relative; padding: 24px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .035); display: flex; flex-direction: column; gap: 10px; }
+.rooms-real-card__num { font-size: 11px; color: #f97316; letter-spacing: .12em; }
+.rooms-real-card h3 { margin: 0; font-size: 22px; font-weight: 500; color: #f4efe6; }
+.rooms-real-card p { margin: 0; color: #b9b4ac; line-height: 1.55; font-size: 14px; }
+.rooms-real-card .text-link { margin-top: auto; color: #f4efe6; display: inline-flex; gap: 6px; align-items: center; text-decoration: none; font-size: 13px; }
+.rooms-real-card .text-link:hover { color: #f97316; }
+.rooms-real-card .text-link .icon { width: 14px; height: 14px; }

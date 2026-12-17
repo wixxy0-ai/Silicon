@@ -14,6 +14,13 @@ const PORT = Number(process.env.PORT) || 4173;
 const HOST = String(process.env.HOST || (process.env.RENDER || process.env.RENDER_EXTERNAL_URL ? '0.0.0.0' : '127.0.0.1')).trim() || '127.0.0.1';
 const AI_CAP = 125;
 const AI_COLORS = ['sage', 'amber', 'oxblood', 'violet', 'slate', 'rose'];
+const OWNER_EMAIL = 'wixxy0@gmail.com';
+const FAKE_SEED_IDS = new Set(['u_host', 'u_jules', 'u_niko', 'u_sana', 'u_ivo']);
+const FAKE_SEED_NAMES = new Set(['Mara', 'Jules', 'Niko', 'Sana', 'Ivo']);
+const AI_FILTER_PATTERNS = [
+  /\b(?:kys|kill yourself|go die)\b/i,
+  /\b(?:idiot|moron|retard(?:ed)?|shut up)\b/i
+];
 const AI_PROVIDERS = ['OpenAI', 'Anthropic', 'Google Gemini', 'xAI', 'Mistral', 'Custom'];
 const RESERVED_NAMES = new Set(['guest', 'system', 'silicon']);
 const SESSION_DAYS = 7;
@@ -76,8 +83,14 @@ const fmtTime = (date = new Date()) => {
 };
 const validEmail = (value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const GEMINI_MODEL = String(process.env.GEMINI_MODEL || '').trim().slice(0, 60) || 'gemini-2.5-flash';
-const SUPPORT_TOPICS = ['account help', 'chat', 'voice', 'browser', 'safety', 'other'];
-const AI_SYSTEM_PROMPT = 'You are Silicon AI, the helpful assistant inside Silicon, a private community app with chat, voice rooms, a remote browser, ranks and support tickets. Reply in plain, short English. Use simple sentences and short paragraphs. Do not use markdown tables or long lists unless the user asks. Be direct and practical. Do not claim to perform actions outside this chat. For account problems, tell the member to open a support ticket from the Support page in the app.';
+const SUPPORT_TOPICS = ['account help', 'chat', 'games', 'browser', 'safety', 'other'];
+const AI_SYSTEM_PROMPT = 'You are Silicon AI, the helpful assistant inside Silicon, a private community app with chat, games, a remote browser, ranks and support tickets. Reply in plain, short English. Use simple sentences and short paragraphs. Do not use markdown tables or long lists unless the user asks. Be direct and practical. Do not claim to perform actions outside this chat. For account problems, tell the member to open a support ticket from the Support page in the app.';
+const pickColor = (value) => (AI_COLORS.includes(value) ? value : AI_COLORS[crypto.randomInt(AI_COLORS.length)]);
+const colorForUser = (user) => {
+  if (user && AI_COLORS.includes(user.avatarColor)) return user.avatarColor;
+  const seed = String((user && (user.id || user.username)) || 'silicon');
+  return AI_COLORS[parseInt(sha256(seed).slice(0, 8), 16) % AI_COLORS.length];
+};
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
@@ -127,29 +140,17 @@ const decryptSecret = (value) => decryptSecretWith(value, APP_SECRET);
 function seedDb() {
   const joined = nowIso();
   const ownerBootstrapPassword = String(process.env.SILICON_OWNER_PASSWORD || '').trim() || crypto.randomBytes(12).toString('base64url');
-  const makeUser = (id, username, name, role, rank, email = '') => ({
-    id, kind: 'human', username, name, email, role, rank,
-    passwordHash: null, aiLeft: AI_CAP, joinedAt: joined, sessionVersion: 0,
-    timeoutUntil: null, bio: '', avatarColor: '', showAiTag: false, keyId: null
-  });
-  const users = [
-    makeUser('u_owner', 'alfie', 'Alfie', 'owner', 'Founder'),
-    makeUser('u_host', 'mara', 'Mara', 'member', 'Host'),
-    makeUser('u_jules', 'jules', 'Jules', 'member', 'Member'),
-    makeUser('u_niko', 'niko', 'Niko', 'member', 'Member'),
-    makeUser('u_sana', 'sana', 'Sana', 'member', 'Member'),
-    makeUser('u_ivo', 'ivo', 'Ivo', 'member', 'Member')
-  ];
-  // Seeded sample people cannot sign in. Only the owner gets a bootstrap password.
-  users.forEach((u) => {
-    u.passwordHash = hashPassword(u.role === 'owner' ? ownerBootstrapPassword : crypto.randomBytes(32).toString('hex'));
-  });
+  const owner = {
+    id: 'u_owner', kind: 'human', username: 'alfie', name: 'Alfie', email: OWNER_EMAIL, role: 'owner', rank: 'Founder',
+    passwordHash: hashPassword(ownerBootstrapPassword), aiLeft: AI_CAP, joinedAt: joined, sessionVersion: 0,
+    timeoutUntil: null, bio: '', avatarColor: pickColor(), showAiTag: false, keyId: null
+  };
   if (!process.env.SILICON_OWNER_PASSWORD) {
-    console.log('Fresh data created. Owner username: alfie. Owner password: ' + ownerBootstrapPassword);
+    console.log('Fresh data created. Owner login: ' + OWNER_EMAIL + '. Owner password: ' + ownerBootstrapPassword);
   }
 
   const ranks = [
-    { id: 'founder', name: 'Founder', desc: 'The owner’s mark. Full access.', priority: 500, builtin: true, mark: 'F' },
+    { id: 'founder', name: 'Founder', desc: 'Only ' + OWNER_EMAIL + ' can hold this rank. Full access.', priority: 500, builtin: true, mark: 'F' },
     { id: 'host', name: 'Host', desc: 'For the people who keep the room warm.', priority: 100, builtin: true, mark: 'H' },
     { id: 'moderator', name: 'Moderator', desc: 'Keeps chat calm. AI moderators use this rank by default.', priority: 50, builtin: true, mark: 'M' },
     { id: 'member', name: 'Member', desc: 'A quiet badge. No extra power.', priority: 10, builtin: true, mark: 'M' },
@@ -162,68 +163,56 @@ function seedDb() {
     'off-topic': { title: 'off-topic', sub: 'Tea, weather, and other small things.', locked: false, slowSeconds: 0 },
     links: { title: 'links', sub: 'Things worth reading, kept short.', locked: false, slowSeconds: 0 }
   };
-
-  const byName = {};
-  users.forEach((u) => { byName[u.name.toLowerCase()] = u; });
-  const seedMessages = {
-    lobby: [
-      ['Mara', '17:36', 'Evening, all. The Lounge is open if anyone wants to talk instead of type.'],
-      ['Jules', '17:37', 'Joining for ten minutes after I make tea.'],
-      ['Niko', '17:38', 'I dropped the new reading list in #links. Two short pieces, no doom.'],
-      ['Alfie', '17:39', 'Nice. Keep it quiet in here tonight. Slow mode stays off unless it gets busy.'],
-      ['Sana', '17:41', 'Quiet is good. I am mostly reading tonight.']
-    ],
-    introductions: [
-      ['Sana', '16:02', 'Hello. I make small fonts and read too much. Learning to solder this winter.'],
-      ['Ivo', '16:10', 'Ivo here. I take photos of empty stations and long roads. Happy to be here.'],
-      ['Mara', '16:12', 'Welcome both. Take a seat in #lobby or the Lounge whenever you like.']
-    ],
-    'off-topic': [
-      ['Jules', '15:40', 'It is dark at 4pm and I have decided to like it.'],
-      ['Niko', '15:43', 'Dark at 4, soup at 5. That is the whole plan.'],
-      ['Mara', '15:45', 'Correct on both counts.']
-    ],
-    links: [
-      ['Niko', '14:20', 'Field Notes, issue 04 — “The case for a slower internet.” Six minutes, worth it.'],
-      ['Mara', '14:24', 'Radio Silence is a good companion for it. Both are open in the Browser.']
-    ]
-  };
   const messages = {};
-  Object.keys(seedMessages).forEach((channel) => {
-    messages[channel] = seedMessages[channel].map(([name, time, text]) => {
-      const author = byName[name.toLowerCase()];
-      return {
-        id: newId('m'), channel, authorId: author ? author.id : null, name, tag: author ? author.rank : 'Member',
-        time, text, createdAt: joined, deleted: false, isAi: false, showAiTag: false, avatarColor: ''
-      };
-    });
-  });
-
-  const minuteAgo = (m) => new Date(Date.now() - m * 60000).toISOString();
-  const logs = [
-    { id: newId('log'), at: minuteAgo(12), time: fmtTime(new Date(Date.now() - 12 * 60000)), actor: 'Mara', text: 'Reviewed report #14 — a link post. No action needed.', tag: 'Closed' },
-    { id: newId('log'), at: minuteAgo(35), time: fmtTime(new Date(Date.now() - 35 * 60000)), actor: 'Alfie', text: 'Set Niko’s rank to Member. Cosmetic only.', tag: 'Rank' },
-    { id: newId('log'), at: minuteAgo(70), time: fmtTime(new Date(Date.now() - 70 * 60000)), actor: 'System', text: 'Server started. Local data file ready.', tag: 'System' }
-  ];
-  const tickets = [
-    { id: newId('t'), subject: 'Cannot sign in after clearing browser', fromName: 'Jules', fromUsername: 'jules', createdById: 'u_jules', topic: 'account help', status: 'open', body: 'I cleared my browser and forgot my password.', createdAt: minuteAgo(12) },
-    { id: newId('t'), subject: 'Where do downloads go?', fromName: 'Niko', fromUsername: 'niko', createdById: 'u_niko', topic: 'browser', status: 'waiting', body: 'I opened the shelf but I cannot find the file.', createdAt: minuteAgo(41) }
-  ];
+  Object.keys(channels).forEach((channel) => { messages[channel] = []; });
 
   return {
     meta: { version: 1, createdAt: joined },
-    users, ranks, channels, messages, reports: [], logs, tickets,
-    keys: [], settings: {}
+    users: [owner], ranks, channels, messages, reports: [], logs: [], tickets: [],
+    keys: [], announcements: [], settings: { aiModeration: true }
   };
 }
 
 function normalizeDb(parsed) {
   // Ensure all expected collections exist after upgrades.
   parsed.meta = parsed.meta || { version: 1, createdAt: nowIso() };
-  for (const key of ['users', 'ranks', 'reports', 'logs', 'tickets', 'keys']) if (!Array.isArray(parsed[key])) parsed[key] = [];
+  for (const key of ['users', 'ranks', 'reports', 'logs', 'tickets', 'keys', 'announcements']) if (!Array.isArray(parsed[key])) parsed[key] = [];
   if (!parsed.channels) parsed.channels = {};
   if (!parsed.messages) parsed.messages = {};
   if (!parsed.settings) parsed.settings = {};
+  if (typeof parsed.settings.aiModeration !== 'boolean') parsed.settings.aiModeration = true;
+
+  // Remove the old placeholder people and their sample content.
+  const removedIds = new Set(parsed.users.filter((u) => FAKE_SEED_IDS.has(u.id)).map((u) => u.id));
+  if (removedIds.size) {
+    parsed.users = parsed.users.filter((u) => !FAKE_SEED_IDS.has(u.id));
+    Object.keys(parsed.messages).forEach((channel) => {
+      parsed.messages[channel] = (parsed.messages[channel] || []).filter((m) => !removedIds.has(m.authorId) && !(m.authorId == null && FAKE_SEED_NAMES.has(m.name)));
+    });
+    parsed.tickets = parsed.tickets.filter((t) => !removedIds.has(t.createdById));
+    parsed.logs = parsed.logs.filter((l) => !FAKE_SEED_NAMES.has(l.actor));
+  }
+
+  // Only the account with the owner email can hold the owner role.
+  let owner = parsed.users.find((u) => u.kind !== 'ai' && String(u.email || '').trim().toLowerCase() === OWNER_EMAIL);
+  if (!owner) {
+    const legacyOwner = parsed.users.find((u) => u.kind !== 'ai' && u.role === 'owner' && !String(u.email || '').trim());
+    if (legacyOwner) { legacyOwner.email = OWNER_EMAIL; owner = legacyOwner; }
+  }
+  parsed.users.forEach((u) => {
+    if (u.kind === 'ai') {
+      if (!AI_COLORS.includes(u.avatarColor)) u.avatarColor = pickColor(u.avatarColor);
+      return;
+    }
+    if (owner && u.id === owner.id) { u.role = 'owner'; u.rank = 'Founder'; u.email = OWNER_EMAIL; }
+    else {
+      if (u.role === 'owner') u.role = 'member';
+      if (String(u.rank || '').trim().toLowerCase() === 'founder') u.rank = 'Member';
+    }
+    if (!AI_COLORS.includes(u.avatarColor)) u.avatarColor = colorForUser(u);
+  });
+  const founder = parsed.ranks.find((r) => r.id === 'founder' || String(r.name || '').toLowerCase() === 'founder');
+  if (founder) founder.desc = 'Only ' + OWNER_EMAIL + ' can hold this rank. Full access.';
   return parsed;
 }
 function writeLocalCache(snapshot) {
@@ -357,18 +346,18 @@ function resolveActor(req) {
   if (Number(data.sv || 0) !== Number(user.sessionVersion || 0)) return null;
   return user;
 }
-const isStaff = (actor) => Boolean(actor && !actor.guest && (actor.role === 'owner' || actor.role === 'host'));
-const isOwner = (actor) => Boolean(actor && !actor.guest && actor.role === 'owner');
+const isOwner = (actor) => Boolean(actor && !actor.guest && actor.kind !== 'ai' && actor.role === 'owner' && String(actor.email || '').trim().toLowerCase() === OWNER_EMAIL);
+const isStaff = (actor) => Boolean(actor && !actor.guest && (isOwner(actor) || actor.role === 'host'));
 
 /* ---------- Client views ---------- */
 function meProfile(actor) {
   if (actor.guest) {
-    return { id: 'guest', username: 'guest', name: 'Guest', email: '', role: 'guest', rank: 'Guest', guest: true, isAi: false, aiLeft: 0, joinedAt: actor.joinedAt, bio: '', avatarColor: '', showAiTag: false };
+    return { id: 'guest', username: 'guest', name: 'Guest', email: '', role: 'guest', rank: 'Guest', guest: true, isAi: false, isOwner: false, aiLeft: 0, joinedAt: actor.joinedAt, bio: '', avatarColor: '', showAiTag: false };
   }
   return {
     id: actor.id, username: actor.username, name: actor.name, email: actor.email || '',
-    role: actor.role, rank: actor.rank, guest: false, isAi: false, aiLeft: actor.aiLeft,
-    joinedAt: actor.joinedAt, bio: actor.bio || '', avatarColor: actor.avatarColor || '', showAiTag: false
+    role: actor.role, rank: actor.rank, guest: false, isAi: false, isOwner: isOwner(actor), aiLeft: isOwner(actor) ? 'unlimited' : actor.aiLeft,
+    joinedAt: actor.joinedAt, bio: actor.bio || '', avatarColor: actor.avatarColor || colorForUser(actor), showAiTag: false
   };
 }
 function publicUser(u) {
@@ -391,6 +380,7 @@ function messageForClient(message) {
     tag: author ? author.rank : message.tag,
     isAi, showAiTag: isAi && Boolean(author ? author.showAiTag : message.showAiTag),
     avatarColor: author ? (author.avatarColor || '') : (message.avatarColor || ''),
+    color: message.color || (author ? colorForUser(author) : (message.avatarColor || '')),
     time: message.time, text: message.deleted ? 'Message removed by a moderator.' : message.text,
     deleted: Boolean(message.deleted), createdAt: message.createdAt, notice: Boolean(message.notice)
   };
@@ -425,6 +415,8 @@ function stateFor(actor) {
     users: db.users.map(staff ? staffUser : publicUser),
     ranks: db.ranks.slice().sort((a, b) => (b.priority || 0) - (a.priority || 0)),
     channels, messages,
+    announcements: db.announcements.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 30),
+    settings: { aiModeration: db.settings.aiModeration !== false },
     ai: {
       configured: Boolean(connection), provider: 'Google Gemini', model: GEMINI_MODEL,
       source: connection ? connection.source : ''
@@ -532,15 +524,17 @@ async function handleApi(req, res, url) {
     const body = await readJson(req);
     const username = validateUsername(body.username);
     const password = String(body.password || '');
-    const email = clean(body.email, 80);
+    const email = clean(body.email, 80).toLowerCase();
     if (password.length < 6) throw fail(400, 'Use at least 6 characters for the password.');
     if (!validEmail(email)) throw fail(400, 'Enter a valid email, or leave it empty.');
+    if (email === OWNER_EMAIL) throw fail(403, 'That email is reserved for the owner account.');
+    if (email && db.users.some((u) => u.kind === 'human' && String(u.email || '').trim().toLowerCase() === email)) throw fail(409, 'That email is already in use.');
     if (body.ageConfirm !== true) throw fail(400, 'Confirm that you are 13 or older.');
     if (body.acceptTerms !== true) throw fail(400, 'Agree to the Terms and Privacy Policy to create an account.');
     const user = {
       id: newId('u'), kind: 'human', username, name: username.charAt(0).toUpperCase() + username.slice(1), email,
       role: 'member', rank: 'Member', passwordHash: hashPassword(password), aiLeft: AI_CAP,
-      joinedAt: nowIso(), termsAcceptedAt: nowIso(), sessionVersion: 0, timeoutUntil: null, bio: '', avatarColor: '', showAiTag: false, keyId: null
+      joinedAt: nowIso(), termsAcceptedAt: nowIso(), sessionVersion: 0, timeoutUntil: null, bio: '', avatarColor: pickColor(), showAiTag: false, keyId: null
     };
     db.users.push(user);
     addLog(user.name, 'Created an account.', 'Account');
@@ -551,12 +545,15 @@ async function handleApi(req, res, url) {
 
   if (route === 'auth/login' && method === 'POST') {
     const body = await readJson(req);
-    const username = clean(body.username, 24).toLowerCase();
+    const login = clean(body.username, 80).toLowerCase();
     const password = String(body.password || '');
-    const match = db.users.find((u) => u.username.toLowerCase() === username);
-    if (match && match.kind === 'ai') throw fail(403, 'AI accounts cannot sign in. Only their API key can act as them.');
-    const user = match && match.kind === 'human' ? match : null;
-    if (!user || !verifyPassword(password, user.passwordHash)) throw fail(401, 'That username and password do not match.');
+    const match = db.users.find((u) => u.kind === 'human' && (u.username.toLowerCase() === login || (u.email && String(u.email).trim().toLowerCase() === login)));
+    if (!match && login.includes('@')) {
+      const aiMatch = db.users.find((u) => u.kind === 'ai' && u.username.toLowerCase() === login);
+      if (aiMatch) throw fail(403, 'AI accounts cannot sign in. Only their API key can act as them.');
+    }
+    const user = match || null;
+    if (!user || !verifyPassword(password, user.passwordHash)) throw fail(401, 'That login and password do not match.');
     const token = setSession(req, res, { uid: user.id, sv: Number(user.sessionVersion || 0) });
     return json(res, 200, { profile: meProfile(user), state: stateFor(user), token });
   }
@@ -587,13 +584,16 @@ async function handleApi(req, res, url) {
     if (actor.guest) throw fail(403, 'Guests cannot save a profile.');
     const body = await readJson(req);
     const name = clean(body.name, 24);
-    const email = clean(body.email, 80);
+    const email = clean(body.email, 80).toLowerCase();
     if (name.length < 2) throw fail(400, 'Use at least 2 characters for the display name.');
     if (!validEmail(email)) throw fail(400, 'Enter a valid email, or leave it empty.');
+    if (isOwner(actor) && email !== OWNER_EMAIL) throw fail(403, 'The owner email is locked to ' + OWNER_EMAIL + '.');
+    if (!isOwner(actor) && email === OWNER_EMAIL) throw fail(403, 'That email is reserved for the owner account.');
+    if (email && db.users.some((u) => u.id !== actor.id && u.kind === 'human' && String(u.email || '').trim().toLowerCase() === email)) throw fail(409, 'That email is already in use.');
     actor.name = name;
     actor.email = email;
     if (body.bio !== undefined) actor.bio = clean(body.bio, 160);
-    if (body.avatarColor !== undefined && (AI_COLORS.includes(body.avatarColor) || body.avatarColor === '')) actor.avatarColor = body.avatarColor;
+    if (body.avatarColor !== undefined && (AI_COLORS.includes(body.avatarColor) || body.avatarColor === '')) actor.avatarColor = body.avatarColor || colorForUser(actor);
     await saveDb();
     return json(res, 200, { profile: meProfile(actor), state: stateFor(actor) });
   }
@@ -617,7 +617,7 @@ async function handleApi(req, res, url) {
 
   if (route === 'me' && method === 'DELETE') {
     if (actor.guest) throw fail(403, 'Guests do not have an account to delete.');
-    if (actor.role === 'owner') throw fail(403, 'The owner account cannot be deleted here. Use Support to request data removal.');
+    if (isOwner(actor)) throw fail(403, 'The owner account cannot be deleted here. Use Support to request data removal.');
     const userId = actor.id;
     db.users = db.users.filter((u) => u.id !== userId);
     Object.keys(db.messages).forEach((channel) => {
@@ -633,7 +633,7 @@ async function handleApi(req, res, url) {
 
   if (route === 'me/ai-use' && method === 'POST') {
     if (actor.guest) throw fail(403, 'Guests cannot use Silicon AI messages.');
-    if (!isStaff(actor)) actor.aiLeft = Math.max(0, Number(actor.aiLeft || 0) - 1);
+    if (!isOwner(actor)) actor.aiLeft = Math.max(0, Number(actor.aiLeft || 0) - 1);
     await saveDb();
     return json(res, 200, { profile: meProfile(actor) });
   }
@@ -649,7 +649,7 @@ async function handleApi(req, res, url) {
     return json(res, 200, {
       app: 'Silicon', exportedAt: nowIso(), profile: meProfile(actor),
       messages: authored,
-      ai: { messagesLeft: isStaff(actor) ? 'unlimited' : actor.aiLeft, cap: AI_CAP }
+      ai: { messagesLeft: isOwner(actor) ? 'unlimited' : actor.aiLeft, cap: AI_CAP }
     });
   }
 
@@ -663,9 +663,12 @@ async function handleApi(req, res, url) {
     const text = clean(body.text, 400);
     if (!text) throw fail(400, 'Write a message first.');
     const now = Date.now();
-    if (actor.timeoutUntil && new Date(actor.timeoutUntil).getTime() > now) {
+    if (!isOwner(actor) && actor.timeoutUntil && new Date(actor.timeoutUntil).getTime() > now) {
       const until = new Date(actor.timeoutUntil).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
       throw fail(403, 'You are timed out until ' + until + '.');
+    }
+    if (!isOwner(actor) && db.settings.aiModeration !== false && AI_FILTER_PATTERNS.some((pattern) => pattern.test(text))) {
+      throw fail(422, 'AI moderation held that message. Keep it respectful.');
     }
     if (channel.locked && !isStaff(actor)) throw fail(403, 'This channel is locked.');
     if (channel.slowSeconds > 0 && !isStaff(actor)) {
@@ -677,7 +680,7 @@ async function handleApi(req, res, url) {
     }
     const message = {
       id: newId('m'), channel: channelKey, authorId: actor.id, name: actor.name, tag: actor.rank,
-      time: fmtTime(), text, createdAt: nowIso(), deleted: false, isAi: false, showAiTag: false, avatarColor: ''
+      time: fmtTime(), text, createdAt: nowIso(), deleted: false, isAi: false, showAiTag: false, avatarColor: colorForUser(actor), color: colorForUser(actor)
     };
     db.messages[channelKey].push(message);
     await saveDb();
@@ -729,7 +732,7 @@ async function handleApi(req, res, url) {
   if (route === 'ai/chat' && method === 'POST') {
     if (!actor) throw fail(401, 'Please sign in.');
     if (actor.guest) throw fail(403, 'Guests cannot use Silicon AI chat. Create an account first.');
-    if (!isStaff(actor) && Number(actor.aiLeft || 0) <= 0) throw fail(429, 'You have used all 125 AI messages this cycle.');
+    if (!isOwner(actor) && Number(actor.aiLeft || 0) <= 0) throw fail(429, 'You have used all 125 AI messages this cycle.');
     const body = await readJson(req);
     const history = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
     const contents = [];
@@ -749,16 +752,20 @@ async function handleApi(req, res, url) {
         ? 'No Google Gemini key is saved. Add one in Manage → AI accounts.'
         : 'Silicon AI is not connected yet.');
     }
+    const requestBody = {
+      systemInstruction: { parts: [{ text: isOwner(actor) ? AI_SYSTEM_PROMPT + ' The current user is the owner of Silicon. They have full access and no message limits.' : AI_SYSTEM_PROMPT }] },
+      contents,
+      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+    };
+    if (isOwner(actor)) {
+      requestBody.safetySettings = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT', 'HARM_CATEGORY_CIVIC_INTEGRITY'].map((category) => ({ category, threshold: 'BLOCK_NONE' }));
+    }
     let response;
     try {
       response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(GEMINI_MODEL) + ':generateContent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': connection.secret },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
-        }),
+        body: JSON.stringify(requestBody),
         signal: AbortSignal.timeout(30000)
       });
     } catch (error) {
@@ -782,7 +789,7 @@ async function handleApi(req, res, url) {
       console.warn('[silicon] Gemini empty reply', block || 'no text');
       throw fail(502, block ? 'Google Gemini blocked that request. Try a different question.' : 'Google Gemini returned an empty reply. Try again.');
     }
-    if (!isStaff(actor)) actor.aiLeft = Math.max(0, Number(actor.aiLeft || 0) - 1);
+    if (!isOwner(actor)) actor.aiLeft = Math.max(0, Number(actor.aiLeft || 0) - 1);
     await saveDb();
     return json(res, 200, { reply, profile: meProfile(actor) });
   }
@@ -816,18 +823,36 @@ async function handleApi(req, res, url) {
     return json(res, 200, { state: stateFor(actor) });
   }
 
+  if (route === 'admin/settings' && method === 'PATCH') {
+    if (!isOwner(actor)) throw fail(403, 'Only the owner can change AI settings.');
+    const body = await readJson(req);
+    if (body.aiModeration !== undefined) {
+      db.settings.aiModeration = Boolean(body.aiModeration);
+      addLog(actor.name, 'Turned AI moderation ' + (db.settings.aiModeration ? 'on' : 'off') + '.', 'AI');
+      await saveDb();
+    }
+    return json(res, 200, { state: stateFor(actor) });
+  }
+
   if (route === 'admin/announce' && method === 'POST') {
     const body = await readJson(req);
     const channelKey = findChannelKey(body.channel || 'lobby') || 'lobby';
     const text = clean(body.text, 300);
     if (text.length < 2) throw fail(400, 'Write an announcement first.');
+    const color = pickColor(body.color);
+    const announcement = {
+      id: newId('a'), text, color, channel: channelKey, authorId: actor.id,
+      authorName: actor.name, createdAt: nowIso()
+    };
+    db.announcements.unshift(announcement);
+    if (db.announcements.length > 50) db.announcements.length = 50;
     db.messages[channelKey].push({
       id: newId('m'), channel: channelKey, authorId: actor.id, name: actor.name, tag: 'Announcement',
-      time: fmtTime(), text, createdAt: nowIso(), deleted: false, isAi: false, showAiTag: false, avatarColor: '', notice: true
+      time: fmtTime(), text, createdAt: nowIso(), deleted: false, isAi: false, showAiTag: false, avatarColor: color, color, notice: true
     });
     addLog(actor.name, 'Posted an announcement in #' + channelKey + '.', 'Notice');
     await saveDb();
-    return json(res, 201, { state: stateFor(actor) });
+    return json(res, 201, { state: stateFor(actor), announcement });
   }
 
   if (route.startsWith('admin/messages/') && method === 'DELETE') {
@@ -835,6 +860,8 @@ async function handleApi(req, res, url) {
     const found = findMessage(id);
     if (!found) throw fail(404, 'That message no longer exists.');
     if (found.message.deleted) throw fail(400, 'That message is already removed.');
+    const author = found.message.authorId ? findClientUser(found.message.authorId) : null;
+    if (author && isOwner(author) && !isOwner(actor)) throw fail(403, 'Only the owner can remove their own messages.');
     found.message.deleted = true;
     found.message.deletedBy = actor.name;
     found.message.deletedAt = nowIso();
@@ -867,12 +894,13 @@ async function handleApi(req, res, url) {
     const target = findClientUser(userId);
     if (!target) throw fail(404, 'That account does not exist.');
     if (target.kind === 'ai') throw fail(400, 'Edit AI moderators in the AI accounts tab.');
-    if (target.role === 'owner') throw fail(403, 'The owner account is protected.');
+    if (isOwner(target) || target.role === 'owner') throw fail(403, 'The owner account is protected.');
     if (actor.role === 'host' && target.role === 'host') throw fail(403, 'A host cannot change another host.');
     const body = await readJson(req);
     if (action === 'rank') {
       const rank = findRank(body.rank);
       if (!rank) throw fail(400, 'Choose a valid rank.');
+      if (String(rank.name).toLowerCase() === 'founder') throw fail(403, 'Only ' + OWNER_EMAIL + ' can hold the Founder rank.');
       target.rank = rank.name;
       addLog(actor.name, 'Set ' + target.name + '’s rank to ' + rank.name + '.', 'Rank');
       await saveDb();
@@ -899,7 +927,7 @@ async function handleApi(req, res, url) {
     const index = db.users.findIndex((u) => u.id === id && u.kind === 'human');
     if (index < 0) throw fail(404, 'That account does not exist.');
     const target = db.users[index];
-    if (target.role === 'owner') throw fail(403, 'The owner account is protected.');
+    if (isOwner(target) || target.role === 'owner') throw fail(403, 'The owner account is protected.');
     if (actor.role === 'host' && target.role === 'host') throw fail(403, 'A host cannot remove another host.');
     db.users.splice(index, 1);
     addLog(actor.name, 'Removed member ' + target.name + ' (@' + target.username + ').', 'Mod');
@@ -1080,6 +1108,7 @@ async function handleApi(req, res, url) {
 
   /* ----- AI agent API (Bearer key) ----- */
   if (route.startsWith('ai/')) {
+    if (method === 'POST' && route === 'ai/moderate' && db.settings.aiModeration === false) throw fail(403, 'AI moderation is turned off in settings.');
     if (method === 'GET' && route === 'ai/me') {
       const key = bearerKey(req);
       const accounts = db.users.filter((u) => u.kind === 'ai' && u.keyId === key.id).map((u) => ({
@@ -1112,6 +1141,8 @@ async function handleApi(req, res, url) {
         const found = findMessage(String(body.messageId || ''));
         if (!found) throw fail(404, 'That message no longer exists.');
         if (found.message.deleted) throw fail(400, 'That message is already removed.');
+        const msgAuthor = found.message.authorId ? findClientUser(found.message.authorId) : null;
+        if (msgAuthor && isOwner(msgAuthor)) throw fail(403, 'AI moderators ignore the owner.');
         found.message.deleted = true;
         found.message.deletedBy = ai.name;
         found.message.deletedAt = nowIso();
@@ -1125,7 +1156,7 @@ async function handleApi(req, res, url) {
       if (action === 'timeout') {
         const target = findClientUser(String(body.userId || ''));
         if (!target || target.kind !== 'human') throw fail(404, 'That member does not exist.');
-        if (target.role === 'owner') throw fail(403, 'The owner account is protected.');
+        if (isOwner(target) || target.role === 'owner') throw fail(403, 'AI moderators ignore the owner.');
         const minutes = Math.max(1, Math.min(43200, Math.floor(Number(body.minutes) || 10)));
         target.timeoutUntil = new Date(Date.now() + minutes * 60000).toISOString();
         addLog(ai.name, 'Timed out ' + target.name + ' for ' + minutes + ' minutes.', 'AI');
@@ -1175,11 +1206,15 @@ function findAiForActor(key, accountRef) {
 
 /* ---------- Static files ---------- */
 const MIME = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2'
 };
 function serveStatic(req, res, pathname) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'ngrok-skip-browser-warning, Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { 'Content-Type': 'text/plain' }); res.end('Method not allowed'); return; }
   let rel;
   try { rel = decodeURIComponent(pathname); } catch { res.writeHead(400); res.end('Bad request'); return; }

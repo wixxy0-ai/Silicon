@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Silicon — Private community</title>
-  <meta name="description" content="Silicon is a private home for text, voice, and a calmer browser.">
+  <meta name="description" content="Silicon is a private home for chat, games, and good company.">
   <link rel="icon" href="assets/icon-64.jpg">
   <link rel="stylesheet" href="assets/variables.css">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="app-refresh.css">
+  <link rel="stylesheet" href="app-extras.css">
   <link rel="stylesheet" href="legal.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -23,7 +24,7 @@
   <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20h-4v-5.5H8V20H4z"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v12H10l-6 4V5z"/><path d="M8 9.5h8M8 13h5"/></symbol>
-    <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 10v4M6 12h4M15.5 11h.01M17.5 13h.01"/></symbol>
     <symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M3 8.5h18M6.2 6.2h.01M8.8 6.2h.01"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></symbol>
     <symbol id="i-rank" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.2 1 5.9L12 16.5 6.8 19.3l1-5.9L3.5 9.2l5.9-.9L12 3z"/></symbol>
@@ -74,8 +75,8 @@
 
         <form class="auth-form" data-auth-form novalidate>
           <label class="field">
-            <span class="field__label">Username</span>
-            <input type="text" name="username" autocomplete="username" placeholder="yourname" maxlength="24" data-auth-username>
+            <span class="field__label">Username or email</span>
+            <input type="text" name="username" autocomplete="username" placeholder="yourname or you@example.com" maxlength="80" data-auth-username>
           </label>
           <label class="field">
             <span class="field__label">Password</span>
@@ -86,7 +87,7 @@
           </label>
           <label class="field" data-signup-only hidden>
             <span class="field__label">Email <span>optional</span></span>
-            <input type="email" name="email" autocomplete="email" placeholder="you@example.com — never used to sign in" maxlength="80" data-auth-email>
+            <input type="email" name="email" autocomplete="email" placeholder="you@example.com — you can sign in with this" maxlength="80" data-auth-email>
           </label>
           <label class="consent" data-signup-only hidden>
             <input type="checkbox" data-auth-age>
@@ -119,7 +120,7 @@
       <div class="auth__stage-center">
         <p class="auth__stage-kicker">One quiet place</p>
         <h2 class="auth__stage-title">Silicon</h2>
-        <p class="auth__stage-lede">Text. Voice. A browser that stays out of the way.</p>
+        <p class="auth__stage-lede">Chat. Games. A calmer corner of the internet.</p>
       </div>
       <div class="auth__stage-foot"><span>Private room — 01</span><span>Secure sessions on this server</span></div>
     </div>
@@ -142,8 +143,8 @@
       <nav class="rail__nav" aria-label="Primary">
         <p class="rail__label">Space</p>
         <a class="rail__link is-active" href="#home" data-route="home" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Home</span></a>
-        <a class="rail__link" href="#chat" data-route="chat"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span>Chat</span><span class="rail__count">3</span></a>
-        <a class="rail__link" href="#voice" data-route="voice"><svg class="icon" aria-hidden="true"><use href="#i-voice"></use></svg><span>Voice</span><span class="rail__count rail__count--live">6</span></a>
+        <a class="rail__link" href="#chat" data-route="chat"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span>Chat</span><span class="rail__count" data-app-chat-count>0</span></a>
+        <a class="rail__link" href="#games" data-route="games"><svg class="icon" aria-hidden="true"><use href="#i-game"></use></svg><span>Games</span><span class="rail__count rail__count--live" data-games-count>352</span></a>
         <a class="rail__link" href="#browser" data-route="browser"><svg class="icon" aria-hidden="true"><use href="#i-browser"></use></svg><span>Browser</span></a>
         <a class="rail__link" href="#ai" data-route="ai"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span>AI</span></a>
 
@@ -182,7 +183,7 @@
           <div class="topbar__crumb"><span>Silicon</span><i>/</i><strong data-page-label>Home</strong></div>
         </div>
         <div class="topbar__right">
-          <a class="topbar__status" href="#voice" data-route="voice" aria-label="Open the Lounge voice room"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="topbar__status-text">Lounge · 6 live</span></a>
+          <a class="topbar__status" href="#games" data-route="games" aria-label="Open Games"><span class="topbar__status-dot" aria-hidden="true"></span><span class="topbar__status-text" data-games-count-top>352 games</span></a>
           <a class="topbar__intro" href="index.html">Intro <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></a>
           <span class="tiny-pill" data-role-pill>Owner</span>
         </div>
@@ -208,23 +209,25 @@
             <div class="home-hero__center">
               <img src="assets/icon-128.jpg" alt="Silicon logo" width="38" height="38">
               <h2 class="home-hero__title">Silicon</h2>
-              <p>Text. Voice. Browser. One quiet place.</p>
+              <p>Chat. Games. AI. One quiet place.</p>
             </div>
             <div class="home-hero__foot">
-              <span>Lounge · 6 listening</span>
+              <span>Real talk · real games</span>
               <a class="pill pill--ghost pill--sm" href="#chat" data-route="chat">Open #lobby <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
             </div>
           </section>
 
+          <section class="home-announcements" data-app-announcements aria-label="Announcements" hidden></section>
+
           <div class="home-tools">
             <form class="home-search" data-home-search-form>
               <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-              <input type="text" placeholder="Search rooms or the web" aria-label="Search rooms or the web" autocomplete="off" data-home-search-input>
+              <input type="text" placeholder="Jump to chat, games, AI, ranks..." aria-label="Jump to a page" autocomplete="off" data-home-search-input>
               <button class="pill pill--light pill--xs" type="submit">Go <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
             </form>
             <div class="home-chips" aria-label="Quick links">
               <a class="chip" href="#chat" data-route="chat"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>Chat</a>
-              <a class="chip" href="#voice" data-route="voice"><svg class="icon" aria-hidden="true"><use href="#i-voice"></use></svg>Voice</a>
+              <a class="chip" href="#games" data-route="games"><svg class="icon" aria-hidden="true"><use href="#i-game"></use></svg>Games</a>
               <a class="chip" href="#browser" data-route="browser"><svg class="icon" aria-hidden="true"><use href="#i-browser"></use></svg>Browser</a>
               <a class="chip" href="#ai" data-route="ai"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>AI</a>
             </div>
@@ -234,17 +237,17 @@
             <a class="home-card" href="#chat" data-route="chat">
               <span class="home-card__top"><span class="home-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></span><svg class="icon home-card__arrow" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
               <span class="home-card__body"><strong>Chat</strong><span>Channels, friends, and quiet conversation.</span></span>
-              <span class="home-card__meta">4 channels · 3 online</span>
+              <span class="home-card__meta">4 channels · open now</span>
             </a>
-            <a class="home-card" href="#voice" data-route="voice">
-              <span class="home-card__top"><span class="home-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-voice"></use></svg></span><svg class="icon home-card__arrow" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
-              <span class="home-card__body"><strong>Voice</strong><span>Small rooms you can walk into.</span></span>
-              <span class="home-card__meta">Lounge · 6 listening</span>
+            <a class="home-card" href="#games" data-route="games">
+              <span class="home-card__top"><span class="home-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-game"></use></svg></span><svg class="icon home-card__arrow" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
+              <span class="home-card__body"><strong>Games</strong><span>Offline games, ready to play.</span></span>
+              <span class="home-card__meta" data-games-count-text>352 games in the pack</span>
             </a>
             <a class="home-card" href="#browser" data-route="browser">
               <span class="home-card__top"><span class="home-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-browser"></use></svg></span><svg class="icon home-card__arrow" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
-              <span class="home-card__body"><strong>Browser</strong><span>The web, inside the room.</span></span>
-              <span class="home-card__meta">Remote · 3 tabs</span>
+              <span class="home-card__body"><strong>Browser</strong><span>A quiet window for the web.</span></span>
+              <span class="home-card__meta">Not connected yet</span>
             </a>
             <a class="home-card" href="#ai" data-route="ai">
               <span class="home-card__top"><span class="home-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span><svg class="icon home-card__arrow" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
@@ -254,9 +257,9 @@
           </div>
 
           <footer class="home-foot">
-            <span><i class="sq" aria-hidden="true"></i> <span data-home-seats>68 of 100 seats filled</span></span>
+            <span><i class="sq" aria-hidden="true"></i> <span data-home-seats>1 account</span></span>
             <span data-home-ai-foot>AI: 125 messages left</span>
-            <span>Local server · saved</span>
+            <span data-home-sync>Server · saved</span>
           </footer>
         </section>
 
@@ -270,12 +273,12 @@
               </div>
               <div class="chat-rail__scroll">
                 <p class="side-title">Channels</p>
-                <button class="chat-channel is-active" type="button" data-app-channel="lobby"><span class="chat-channel__hash">#</span><span>lobby</span><span class="chat-channel__unread">3</span></button>
+                <button class="chat-channel is-active" type="button" data-app-channel="lobby"><span class="chat-channel__hash">#</span><span>lobby</span></button>
                 <button class="chat-channel" type="button" data-app-channel="introductions"><span class="chat-channel__hash">#</span><span>introductions</span></button>
                 <button class="chat-channel" type="button" data-app-channel="off-topic"><span class="chat-channel__hash">#</span><span>off-topic</span></button>
                 <button class="chat-channel" type="button" data-app-channel="links"><span class="chat-channel__hash">#</span><span>links</span></button>
-                <p class="side-title">Rooms</p>
-                <a class="chat-channel" href="#voice" data-route="voice"><svg class="icon" aria-hidden="true"><use href="#i-voice"></use></svg><span>Lounge</span><span class="chat-channel__live"><i></i>6</span></a>
+                <p class="side-title">Play</p>
+                <a class="chat-channel" href="#games" data-route="games"><svg class="icon" aria-hidden="true"><use href="#i-game"></use></svg><span>Games</span></a>
                 <p class="side-title">Assistant</p>
                 <a class="chat-channel" href="#ai" data-route="ai"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span>Silicon AI</span></a>
               </div>
@@ -292,7 +295,7 @@
                   <h2 data-app-chat-title># lobby</h2>
                   <p data-app-chat-sub>General talk, links, and quiet hellos.</p>
                 </div>
-                <button class="pill pill--ghost pill--xxs chat-people-toggle" type="button" aria-pressed="true" aria-controls="chat-people" data-chat-people-toggle><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><span>People</span><span data-app-chat-count>5</span></button>
+                <button class="pill pill--ghost pill--xxs chat-people-toggle" type="button" aria-pressed="true" aria-controls="chat-people" data-chat-people-toggle><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><span>People</span><span data-app-chat-count>1</span></button>
               </header>
 
               <div class="chat-mobile-strip" role="group" aria-label="Switch channel">
@@ -317,18 +320,9 @@
             </section>
 
             <aside class="chat-people" id="chat-people" aria-label="People in this room">
-              <div class="chat-people__head"><p class="eyebrow">In the room</p><span data-app-chat-count2>5 online</span></div>
-              <div class="chat-people__list">
-                <p class="side-title">Owner</p>
-                <div class="person"><span class="avatar avatar--self" aria-hidden="true">A</span><span class="person__info"><strong>Alfie</strong><small>Founder · Owner</small></span><span class="person__sq" aria-hidden="true"></span></div>
-                <p class="side-title">Host</p>
-                <div class="person"><span class="avatar avatar--dim" aria-hidden="true">M</span><span class="person__info"><strong>Mara</strong><small>Host</small></span><span class="person__sq" aria-hidden="true"></span></div>
-                <p class="side-title">Members</p>
-                <div class="person"><span class="avatar avatar--dim" aria-hidden="true">J</span><span class="person__info"><strong>Jules</strong><small>Member</small></span><span class="person__sq" aria-hidden="true"></span></div>
-                <div class="person"><span class="avatar avatar--dim" aria-hidden="true">N</span><span class="person__info"><strong>Niko</strong><small>Member</small></span><span class="person__sq" aria-hidden="true"></span></div>
-                <div class="person"><span class="avatar avatar--dim" aria-hidden="true">S</span><span class="person__info"><strong>Sana</strong><small>Member</small></span><span class="person__sq" aria-hidden="true"></span></div>
-              </div>
-              <p class="chat-people__note">Ranks are cosmetic. Roles are set by the owner.</p>
+              <div class="chat-people__head"><p class="eyebrow">In the room</p><span data-app-chat-count2>1 account</span></div>
+              <div class="chat-people__list"></div>
+              <p class="chat-people__note">Ranks are cosmetic. Only the owner email holds the owner role.</p>
             </aside>
           </div>
         </section>
@@ -390,226 +384,46 @@
           </div>
         </section>
 
-        <!-- ===== VOICE ===== -->
-        <section class="view view--voice" data-view="voice" aria-label="Voice">
-          <header class="page-head">
+        <!-- ===== GAMES ===== -->
+        <section class="view view--games" data-view="games" aria-label="Games">
+          <header class="games-head">
             <div>
-              <p class="eyebrow">Voice</p>
-              <h1 class="page-title">Rooms to drop into.</h1>
+              <p class="eyebrow">Games</p>
+              <h1 class="page-title games-title">games</h1>
+              <p class="games-lede">Every game from our offline pack. Search, pick a category, and it plays right here.</p>
             </div>
-            <p class="page-lede">Small rooms, push-to-talk calm. Up to 30 seats in a full room.</p>
+            <div class="games-head__card liquid-frame">
+              <div class="games-head__card-top"><span>Offline pack</span><span class="tiny-pill tiny-pill--ai">Local</span></div>
+              <strong data-games-total>352</strong>
+              <small>playable games · no downloads</small>
+            </div>
           </header>
-
-          <div class="voice-layout">
-            <section class="voice-room" aria-label="Lounge voice room">
-              <header class="voice-room__head">
-                <div>
-                  <p class="side-title side-title--tight">Voice room</p>
-                  <h2 class="voice-room__title">Lounge</h2>
-                </div>
-                <div class="voice-room__status">
-                  <span data-app-voice-speaking>Mara is speaking</span>
-                  <span class="tiny-pill">HD voice</span>
-                </div>
-              </header>
-
-              <div class="voice-grid" data-app-voice-grid>
-                <div class="voice-tile is-speaking" data-app-voice-tile data-speaker="mara">
-                  <div class="voice-tile__top"><span>Host</span><span class="voice-tile__state">Speaking</span></div>
-                  <span class="voice-tile__initial" aria-hidden="true">M</span>
-                  <div class="voice-tile__foot"><span class="voice-tile__name">Mara</span><span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-                </div>
-                <div class="voice-tile" data-app-voice-tile data-speaker="jules">
-                  <div class="voice-tile__top"><span>Member</span><span class="voice-tile__state">Listening</span></div>
-                  <span class="voice-tile__initial" aria-hidden="true">J</span>
-                  <div class="voice-tile__foot"><span class="voice-tile__name">Jules</span><span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-                </div>
-                <div class="voice-tile" data-app-voice-tile data-speaker="niko">
-                  <div class="voice-tile__top"><span>Member</span><span class="voice-tile__state">Listening</span></div>
-                  <span class="voice-tile__initial" aria-hidden="true">N</span>
-                  <div class="voice-tile__foot"><span class="voice-tile__name">Niko</span><span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-                </div>
-                <div class="voice-tile" data-app-voice-tile data-speaker="ivo">
-                  <div class="voice-tile__top"><span>Member</span><span class="voice-tile__state">Listening</span></div>
-                  <span class="voice-tile__initial" aria-hidden="true">I</span>
-                  <div class="voice-tile__foot"><span class="voice-tile__name">Ivo</span><span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-                </div>
-                <div class="voice-tile" data-app-voice-tile data-speaker="sana">
-                  <div class="voice-tile__top"><span>Member</span><span class="voice-tile__state">Listening</span></div>
-                  <span class="voice-tile__initial" aria-hidden="true">S</span>
-                  <div class="voice-tile__foot"><span class="voice-tile__name">Sana</span><span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-                </div>
-                <div class="voice-tile" data-app-voice-tile data-app-voice-self data-speaker="you">
-                  <div class="voice-tile__top"><span>You</span><span class="voice-tile__state" data-app-voice-self-state>Not joined</span></div>
-                  <span class="voice-tile__initial" aria-hidden="true">A</span>
-                  <div class="voice-tile__foot"><span class="voice-tile__name">Alfie <span class="tiny-pill">Founder</span></span><span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-                </div>
-              </div>
-
-              <div class="voice-controls">
-                <div class="voice-ctl-group">
-                  <button class="ctl is-active" type="button" aria-pressed="true" data-app-voice-mic><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg><span data-app-voice-mic-label>Mic</span></button>
-                  <button class="ctl is-active" type="button" aria-pressed="true" data-app-voice-deafen><svg class="icon" aria-hidden="true"><use href="#i-headphones"></use></svg><span data-app-voice-deafen-label>Audio</span></button>
-                  <button class="ctl" type="button" aria-pressed="false" data-app-voice-hand><svg class="icon" aria-hidden="true"><use href="#i-hand"></use></svg><span data-app-voice-hand-label>Raise hand</span></button>
-                </div>
-                <p class="voice-state" data-app-voice-state>Listening in preview</p>
-                <button class="pill pill--light pill--xs" type="button" data-app-voice-join>Join room</button>
-              </div>
-            </section>
-
-            <aside class="voice-side" aria-label="Voice rooms and people">
-              <p class="eyebrow">Rooms</p>
-              <div class="voice-room-row is-active"><span class="voice-room-row__name">Lounge</span><span class="voice-room-row__meta">6 listening</span></div>
-              <button class="voice-room-row" type="button" data-toast-btn="The Focus room opens soon in this demo."><span class="voice-room-row__name">Focus</span><span class="voice-room-row__meta">2 listening</span></button>
-              <button class="pill pill--ghost pill--xxs voice-new" type="button" data-toast-btn="Room creation is not connected in this preview."><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> New room</button>
-
-              <p class="eyebrow voice-side__eyebrow">In the room</p>
-              <div class="voice-people">
-                <div class="voice-person"><span class="avatar avatar--dim" aria-hidden="true">M</span><span class="voice-person__name">Mara</span><span class="tiny-pill">Host</span></div>
-                <div class="voice-person"><span class="avatar avatar--dim" aria-hidden="true">J</span><span class="voice-person__name">Jules</span><span class="tiny-pill">Member</span></div>
-                <div class="voice-person"><span class="avatar avatar--dim" aria-hidden="true">N</span><span class="voice-person__name">Niko</span><span class="tiny-pill">Member</span></div>
-                <div class="voice-person"><span class="avatar avatar--dim" aria-hidden="true">I</span><span class="voice-person__name">Ivo</span><span class="tiny-pill">Member</span></div>
-                <div class="voice-person"><span class="avatar avatar--dim" aria-hidden="true">S</span><span class="voice-person__name">Sana</span><span class="tiny-pill">Member</span></div>
-                <div class="voice-person"><span class="avatar avatar--self" aria-hidden="true">A</span><span class="voice-person__name">Alfie</span><span class="tiny-pill">You</span></div>
-              </div>
-              <p class="voice-side__note">Mic check: use headphones. Keep the room kind.</p>
-            </aside>
+          <div class="games-toolbar">
+            <label class="games-search">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off" data-games-search>
+              <span class="games-search__count" data-games-count>352 games</span>
+            </label>
           </div>
+          <div class="games-chips" data-games-chips role="group" aria-label="Game categories"></div>
+          <div class="games-sections" data-games-sections></div>
         </section>
 
         <!-- ===== BROWSER ===== -->
         <section class="view view--browser" data-view="browser" aria-label="Remote browser">
-          <div class="browser-head">
+          <header class="page-head">
             <div>
               <p class="eyebrow">Remote browser</p>
-              <h1 class="page-title page-title--sm">The web, inside the room.</h1>
+              <h1 class="page-title">The web, inside the room.</h1>
             </div>
-            <p class="browser-head__note">Runs on Silicon servers. Keep banking and primary email out.</p>
-          </div>
-
-          <div class="browser-app" data-browser-app>
-            <div class="browser-tabs" role="tablist" aria-label="Browser tabs">
-              <button class="btab is-active" type="button" role="tab" aria-selected="true" data-browser-tab="start">
-                <span class="btab__fav">S</span><span class="btab__label">Silicon Start</span><span class="btab__close" aria-hidden="true">×</span>
-              </button>
-              <button class="btab" type="button" role="tab" aria-selected="false" data-browser-tab="notes">
-                <span class="btab__fav">F</span><span class="btab__label">Field Notes</span><span class="btab__close" aria-hidden="true">×</span>
-              </button>
-              <button class="btab" type="button" role="tab" aria-selected="false" data-browser-tab="radio">
-                <span class="btab__fav">R</span><span class="btab__label">Radio Silence</span><span class="btab__close" aria-hidden="true">×</span>
-              </button>
-              <button class="btab-add" type="button" aria-label="New tab" data-browser-newtab>+</button>
-              <span class="browser-tag">REMOTE</span>
-            </div>
-
-            <div class="browser-bar">
-              <div class="browser-nav">
-                <button class="icon-btn" type="button" aria-label="Back" data-browser-back><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
-                <button class="icon-btn" type="button" aria-label="Forward" data-browser-forward><svg class="icon" aria-hidden="true"><use href="#i-forward"></use></svg></button>
-                <button class="icon-btn" type="button" aria-label="Reload page" data-browser-reload><svg class="icon" aria-hidden="true"><use href="#i-reload"></use></svg></button>
-              </div>
-              <form class="browser-address" data-browser-form>
-                <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-                <input type="text" name="address" value="silicon.page" aria-label="Address" spellcheck="false" autocomplete="off" data-browser-address>
-                <span class="browser-address__status">Runs on Silicon servers</span>
-              </form>
-              <div class="browser-actions">
-                <button class="icon-btn" type="button" aria-label="Bookmark this page" aria-pressed="false" data-browser-star><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg></button>
-                <button class="icon-btn" type="button" aria-label="Show downloads" aria-expanded="false" data-browser-download><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg></button>
-                <button class="icon-btn" type="button" aria-label="Browser menu" data-browser-menu><svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg></button>
-              </div>
-            </div>
-            <div class="browser-progress" aria-hidden="true"></div>
-
-            <div class="browser-page">
-              <div class="bpage is-active" data-browser-page="start">
-                <div class="bstart">
-                  <div class="bstart__top"><span>Silicon Start</span><span>16 / 12 / 2026</span></div>
-                  <div class="bstart__main">
-                    <div>
-                      <p class="bstart__kicker">The quiet web</p>
-                      <h3 class="bstart__title">A calmer place<br><em>to begin.</em></h3>
-                      <p class="bstart__copy">Read, search, and keep your tabs in one quiet room. No feed. No tracking. No noise.</p>
-                      <form class="bstart__search" data-browser-search>
-                        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                        <input type="text" placeholder="Search the quiet web" aria-label="Search the quiet web" autocomplete="off" data-browser-search-input>
-                        <button class="pill pill--dark pill--xs" type="submit">Go</button>
-                      </form>
-                    </div>
-                    <div class="bstart__marks" aria-label="Bookmarks">
-                      <button class="bmark" type="button" data-open-page="notes">
-                        <span class="bmark__num">01</span>
-                        <span><span class="bmark__title">Field Notes</span><span class="bmark__desc">The case for a slower internet</span></span>
-                        <svg class="icon bmark__arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
-                      </button>
-                      <button class="bmark" type="button" data-open-page="radio">
-                        <span class="bmark__num">02</span>
-                        <span><span class="bmark__title">Radio Silence</span><span class="bmark__desc">Music for open tabs</span></span>
-                        <svg class="icon bmark__arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
-                      </button>
-                      <button class="bmark" type="button" data-download-jump>
-                        <span class="bmark__num">03</span>
-                        <span><span class="bmark__title">Opening pages</span><span class="bmark__desc">A short, quiet reading list</span></span>
-                        <svg class="icon bmark__arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bpage" data-browser-page="notes">
-                <article class="article">
-                  <div class="bstart__top"><span>Field Notes · Issue 04</span><span>6 min read</span></div>
-                  <h3 class="article__title">The case for a<br><em>slower internet.</em></h3>
-                  <div class="article__byline"><span>Words by Mara</span><span>16 December 2026</span></div>
-                  <div class="article__body">
-                    <p class="article__standfirst">Fast is not the same as good. A small room can hold more than a big feed.</p>
-                    <div class="article__cols">
-                      <p>We built Silicon because the internet started to feel like a hallway with every door open at once. So we closed a few. One channel for hellos. One room for voice. One window for the web.</p>
-                      <p>The browser is part of the same idea. Tabs stay where you put them. Pages load and then sit still. You read, download, and leave when you are done. Nothing follows you back.</p>
-                    </div>
-                  </div>
-                  <div class="article__foot">
-                    <span>Continue reading</span>
-                    <button class="pill pill--outline pill--xs" type="button" data-open-page="radio">Next: Radio Silence <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
-                  </div>
-                </article>
-              </div>
-
-              <div class="bpage" data-browser-page="radio">
-                <div class="radio">
-                  <div class="bstart__top"><span>Radio Silence</span><span>Live from the quiet room</span></div>
-                  <div class="radio__main">
-                    <div>
-                      <p class="bstart__kicker">Long-form sound</p>
-                      <h3 class="bstart__title">Music for<br><em>open tabs.</em></h3>
-                      <p class="bstart__copy">Slow electronics and field recordings. No adverts. No algorithm. Just a steady room to think in.</p>
-                      <button class="pill pill--dark radio__listen" type="button" aria-pressed="false" data-radio-toggle>
-                        <span data-radio-label>Listen now</span>
-                        <span class="radio__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                      </button>
-                    </div>
-                    <div class="radio__tracks" aria-label="Track list">
-                      <div class="rtrack"><span class="rtrack__num">01</span><span class="rtrack__name">Soft Static</span><span class="rtrack__len">4:12</span></div>
-                      <div class="rtrack"><span class="rtrack__num">02</span><span class="rtrack__name">Open Window</span><span class="rtrack__len">6:38</span></div>
-                      <div class="rtrack"><span class="rtrack__num">03</span><span class="rtrack__name">Slow Green Light</span><span class="rtrack__len">5:04</span></div>
-                      <div class="rtrack"><span class="rtrack__num">04</span><span class="rtrack__name">Home Before Dark</span><span class="rtrack__len">7:21</span></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="download-shelf" aria-hidden="true" data-download-shelf>
-              <div class="download-shelf__label"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span>Downloads</span></div>
-              <div class="download-item">
-                <span class="download-item__icon">PDF</span>
-                <span class="download-item__text"><strong>field-notes-issue-04.pdf</strong><small>Ready · 1.2 MB · notes.silicon.page</small></span>
-                <button class="pill pill--light pill--xs" type="button" data-download-open>Open</button>
-                <button class="icon-btn" type="button" aria-label="Close downloads" data-download-close><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
-              </div>
-            </div>
-          </div>
+            <p class="page-lede">Not connected yet.</p>
+          </header>
+          <section class="settings-card browser-empty">
+            <p class="eyebrow">Coming later</p>
+            <h2 class="settings-card__title">The remote browser is not connected.</h2>
+            <p class="settings-card__sub">This page used to show sample pages. Those are gone. Use Chat or Games for now. When the browser server is added, real pages will open here.</p>
+            <a class="pill pill--light pill--xs" href="#games" data-route="games">Open Games <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+          </section>
         </section>
 
         <!-- ===== RANKS ===== -->
@@ -619,13 +433,13 @@
               <p class="eyebrow">Ranks</p>
               <h1 class="page-title">Status, kept quiet.</h1>
             </div>
-            <p class="page-lede">Ranks show on your profile card. They are cosmetic and never unlock extra power.</p>
+            <p class="page-lede">Ranks show on your profile card. Role powers belong to the owner, and only wixxy0@gmail.com can hold the owner role.</p>
           </header>
 
           <div class="ranks-layout">
             <div class="ranks-list" role="group" aria-label="Rank list">
               <button class="rank-row is-active" type="button" data-app-rank="Founder" aria-pressed="true">
-                <span class="rank-row__num">01</span><span class="rank-row__name">Founder</span><span class="rank-row__desc">The owner’s mark. One per room.</span><span class="rank-row__tag">Owner</span>
+                <span class="rank-row__num">01</span><span class="rank-row__name">Founder</span><span class="rank-row__desc">Only wixxy0@gmail.com can hold this mark. Full access.</span><span class="rank-row__tag">Owner</span>
               </button>
               <button class="rank-row" type="button" data-app-rank="Host" aria-pressed="false">
                 <span class="rank-row__num">02</span><span class="rank-row__name">Host</span><span class="rank-row__desc">For the people who keep the room warm.</span><span class="rank-row__tag">Host</span>
@@ -642,9 +456,9 @@
               <p class="eyebrow">Rank preview</p>
               <div class="rank-preview__mark" data-rank-mark aria-hidden="true">F</div>
               <h2 class="rank-preview__name" data-rank-name>Founder</h2>
-              <p class="rank-preview__desc" data-rank-desc>The owner’s mark. One per room.</p>
+              <p class="rank-preview__desc" data-rank-desc>Only wixxy0@gmail.com can hold this mark. Full access.</p>
               <dl class="rank-preview__meta">
-                <div><dt>Who holds it</dt><dd data-rank-holders>Alfie</dd></div>
+                <div><dt>Who holds it</dt><dd data-rank-holders>Owner</dd></div>
                 <div><dt>Powers</dt><dd>None beyond the role. Ranks are cosmetic.</dd></div>
                 <div><dt>Your rank</dt><dd data-rank-yours>Founder</dd></div>
               </dl>
@@ -680,7 +494,7 @@
                 </label>
                 <label class="field">
                   <span class="field__label">Email <span>optional</span></span>
-                  <input type="email" maxlength="80" autocomplete="email" placeholder="you@example.com — never used to sign in" data-settings-email-input>
+                  <input type="email" maxlength="80" autocomplete="email" placeholder="you@example.com — you can sign in with this" data-settings-email-input>
                 </label>
                 <button class="pill pill--light pill--xs" type="button" data-settings-save>Save changes</button>
               </div>
@@ -764,7 +578,7 @@
                     <select data-support-topic>
                       <option value="account help">Account help</option>
                       <option value="chat">Chat</option>
-                      <option value="voice">Voice</option>
+                      <option value="games">Games</option>
                       <option value="browser">Browser</option>
                       <option value="safety">Safety</option>
                       <option value="other">Other</option>
@@ -802,164 +616,29 @@
         </section>
 
         <!-- ===== ADMIN ===== -->
-        <section class="view view--admin" data-view="admin" aria-label="Manage">
-          <header class="admin-head">
-            <div>
-              <p class="eyebrow">Private</p>
-              <h1 class="page-title page-title--xl">Manage</h1>
-              <p class="admin-sub">Signed in as <strong data-admin-signedin>Alfie</strong>. Changes are logged and backed up.</p>
-            </div>
-            <div class="admin-head__right">
-              <span class="tiny-pill" data-admin-role>Owner</span>
-              <button class="pill pill--ghost pill--xxs" type="button" data-admin-refresh><svg class="icon" aria-hidden="true"><use href="#i-reload"></use></svg> Refresh</button>
-            </div>
-          </header>
+        <section class="view view--admin" data-view="admin" aria-label="Manage"></section>
 
-          <div class="admin-tabs" role="tablist" aria-label="Manage sections">
-            <button class="admin-tab is-active" type="button" role="tab" id="admin-tab-overview" aria-selected="true" aria-controls="admin-panel-overview" data-admin-tab="overview">Overview</button>
-            <button class="admin-tab" type="button" role="tab" id="admin-tab-members" aria-selected="false" aria-controls="admin-panel-members" data-admin-tab="members" tabindex="-1">Members</button>
-            <button class="admin-tab" type="button" role="tab" id="admin-tab-ranks" aria-selected="false" aria-controls="admin-panel-ranks" data-admin-tab="ranks" tabindex="-1">Ranks</button>
-            <button class="admin-tab" type="button" role="tab" id="admin-tab-moderation" aria-selected="false" aria-controls="admin-panel-moderation" data-admin-tab="moderation" tabindex="-1">Moderation</button>
-            <button class="admin-tab" type="button" role="tab" id="admin-tab-support" aria-selected="false" aria-controls="admin-panel-support" data-admin-tab="support" tabindex="-1">Support</button>
-          </div>
+      </div>
+    </div>
+  </div>
 
-          <div class="admin-panels">
-            <section class="admin-panel is-active" id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview" data-admin-panel="overview">
-              <div class="admin-stats">
-                <div><span>Members</span><strong>68</strong><small>of 100 seats</small></div>
-                <div><span>Voice now</span><strong>6</strong><small>of 30 seats in Lounge</small></div>
-                <div><span>AI today</span><strong>1,240</strong><small>of 15,000 daily cap</small></div>
-                <div><span>Open reports</span><strong>2</strong><small>1 waiting for review</small></div>
-              </div>
-              <div class="admin-columns">
-                <section class="admin-card">
-                  <div class="admin-card__head"><h3>Recent activity</h3><span class="tiny-pill">Logged</span></div>
-                  <ol class="admin-log">
-                    <li><span class="admin-log__time">10:42</span><strong>Mara</strong><span class="admin-log__text">Enabled slow mode in #lobby for 10s.</span></li>
-                    <li><span class="admin-log__time">10:36</span><strong>Alfie</strong><span class="admin-log__text">Set Niko’s rank to Member.</span></li>
-                    <li><span class="admin-log__time">09:58</span><strong>System</strong><span class="admin-log__text">AI daily usage reached 1,240 of 15,000.</span></li>
-                    <li><span class="admin-log__time">09:20</span><strong>Mara</strong><span class="admin-log__text">Reviewed report #14. No action.</span></li>
-                  </ol>
-                </section>
-                <section class="admin-card">
-                  <div class="admin-card__head"><h3>At a glance</h3><span class="tiny-pill">Preview</span></div>
-                  <dl class="admin-facts">
-                    <div><dt>Open reports</dt><dd>2 <span>· 1 urgent</span></dd></div>
-                    <div><dt>Lobby slow mode</dt><dd>Off</dd></div>
-                    <div><dt>AI global cap</dt><dd>15,000 <span>per day</span></dd></div>
-                    <div><dt>Remote browser</dt><dd>3 <span>of 10 sessions</span></dd></div>
-                  </dl>
-                  <div class="admin-card__foot"><button class="pill pill--ghost pill--xxs" type="button" data-admin-goto="moderation">Open moderation log <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button></div>
-                </section>
-              </div>
-            </section>
-
-            <section class="admin-panel" id="admin-panel-members" role="tabpanel" aria-labelledby="admin-tab-members" data-admin-panel="members">
-              <div class="admin-card">
-                <div class="admin-card__head admin-card__head--stack">
-                  <div><h3>Members</h3><p>Set roles, protect accounts, and step in when needed.</p></div>
-                  <span class="tiny-pill">68 of 100</span>
-                </div>
-                <label class="admin-search">
-                  <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                  <input type="text" placeholder="Search username or name" aria-label="Search members" autocomplete="off" data-admin-member-search>
-                </label>
-                <div class="admin-members" data-admin-members>
-                  <div class="admin-member" data-member-search="alfie alfie founder owner">
-                    <span class="avatar avatar--self" aria-hidden="true">A</span>
-                    <span class="admin-member__info"><strong>Alfie</strong><small>@alfie · Founder</small></span>
-                    <span class="tiny-pill">Protected</span>
-                    <span class="admin-member__actions"><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Alfie">Set rank</button><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Alfie">Timeout</button><button class="pill pill--ghost pill--xxs admin-danger" type="button" data-member-action="Alfie">Remove</button></span>
-                  </div>
-                  <div class="admin-member" data-member-search="mara host staff">
-                    <span class="avatar avatar--dim" aria-hidden="true">M</span>
-                    <span class="admin-member__info"><strong>Mara</strong><small>@mara · Host</small></span>
-                    <span class="tiny-pill">Protected</span>
-                    <span class="admin-member__actions"><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Mara">Set rank</button><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Mara">Timeout</button><button class="pill pill--ghost pill--xxs admin-danger" type="button" data-member-action="Mara">Remove</button></span>
-                  </div>
-                  <div class="admin-member" data-member-search="jules member">
-                    <span class="avatar avatar--dim" aria-hidden="true">J</span>
-                    <span class="admin-member__info"><strong>Jules</strong><small>@jules · Member</small></span>
-                    <span class="tiny-pill">Member</span>
-                    <span class="admin-member__actions"><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Jules">Set rank</button><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Jules">Timeout</button><button class="pill pill--ghost pill--xxs admin-danger" type="button" data-member-action="Jules">Remove</button></span>
-                  </div>
-                  <div class="admin-member" data-member-search="niko member">
-                    <span class="avatar avatar--dim" aria-hidden="true">N</span>
-                    <span class="admin-member__info"><strong>Niko</strong><small>@niko · Member</small></span>
-                    <span class="tiny-pill">Member</span>
-                    <span class="admin-member__actions"><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Niko">Set rank</button><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Niko">Timeout</button><button class="pill pill--ghost pill--xxs admin-danger" type="button" data-member-action="Niko">Remove</button></span>
-                  </div>
-                  <div class="admin-member" data-member-search="sana member">
-                    <span class="avatar avatar--dim" aria-hidden="true">S</span>
-                    <span class="admin-member__info"><strong>Sana</strong><small>@sana · Member</small></span>
-                    <span class="tiny-pill">Member</span>
-                    <span class="admin-member__actions"><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Sana">Set rank</button><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Sana">Timeout</button><button class="pill pill--ghost pill--xxs admin-danger" type="button" data-member-action="Sana">Remove</button></span>
-                  </div>
-                  <div class="admin-member" data-member-search="ivo member">
-                    <span class="avatar avatar--dim" aria-hidden="true">I</span>
-                    <span class="admin-member__info"><strong>Ivo</strong><small>@ivo · Member</small></span>
-                    <span class="tiny-pill">Member</span>
-                    <span class="admin-member__actions"><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Ivo">Set rank</button><button class="pill pill--ghost pill--xxs" type="button" data-member-action="Ivo">Timeout</button><button class="pill pill--ghost pill--xxs admin-danger" type="button" data-member-action="Ivo">Remove</button></span>
-                  </div>
-                </div>
-                <p class="admin-empty" data-admin-members-empty hidden>No members match that search.</p>
-              </div>
-            </section>
-
-            <section class="admin-panel" id="admin-panel-ranks" role="tabpanel" aria-labelledby="admin-tab-ranks" data-admin-panel="ranks">
-              <div class="admin-card">
-                <div class="admin-card__head admin-card__head--stack">
-                  <div><h3>Ranks</h3><p>Owner-set labels. Ranks are cosmetic and never change permissions.</p></div>
-                  <button class="pill pill--ghost pill--xxs" type="button" data-admin-action="Rank editing is not connected in this preview."><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> New rank</button>
-                </div>
-                <div class="admin-rank-list">
-                  <div class="admin-rank-row"><span class="admin-rank-row__sq" aria-hidden="true"></span><span class="admin-rank-row__info"><strong>Founder</strong><small>priority 500 · 1 member · full access · built-in</small></span><span class="tiny-pill">Built-in</span><button class="pill pill--ghost pill--xxs" type="button" data-admin-action="Preview only — rank editing is not connected.">Edit</button></div>
-                  <div class="admin-rank-row"><span class="admin-rank-row__sq" aria-hidden="true"></span><span class="admin-rank-row__info"><strong>Host</strong><small>priority 100 · 1 member · staff tools · built-in</small></span><span class="tiny-pill">Built-in</span><button class="pill pill--ghost pill--xxs" type="button" data-admin-action="Preview only — rank editing is not connected.">Edit</button></div>
-                  <div class="admin-rank-row"><span class="admin-rank-row__sq" aria-hidden="true"></span><span class="admin-rank-row__info"><strong>Member</strong><small>priority 10 · 66 members · no extra powers · built-in</small></span><span class="tiny-pill">Built-in</span><button class="pill pill--ghost pill--xxs" type="button" data-admin-action="Preview only — rank editing is not connected.">Edit</button></div>
-                  <div class="admin-rank-row"><span class="admin-rank-row__sq" aria-hidden="true"></span><span class="admin-rank-row__info"><strong>Guest</strong><small>priority 0 · visitors · read-only chat · built-in</small></span><span class="tiny-pill">Built-in</span><button class="pill pill--ghost pill--xxs" type="button" data-admin-action="Preview only — rank editing is not connected.">Edit</button></div>
-                </div>
-              </div>
-            </section>
-
-            <section class="admin-panel" id="admin-panel-moderation" role="tabpanel" aria-labelledby="admin-tab-moderation" data-admin-panel="moderation">
-              <div class="admin-card">
-                <div class="admin-card__head admin-card__head--stack">
-                  <div><h3>Moderation log</h3><p>Every automatic and staff action is written here with a reason.</p></div>
-                  <span class="tiny-pill">Auto-review on</span>
-                </div>
-                <ol class="admin-log admin-log--wide">
-                  <li><span class="admin-log__time">10:42</span><strong>Mara</strong><span class="admin-log__text">Slow mode in #lobby for 10 seconds.</span><span class="tiny-pill">Expired</span></li>
-                  <li><span class="admin-log__time">10:36</span><strong>Alfie</strong><span class="admin-log__text">Set Niko’s rank to Member. Cosmetic only.</span><span class="tiny-pill">Rank</span></li>
-                  <li><span class="admin-log__time">09:58</span><strong>Silicon AI</strong><span class="admin-log__text">Daily message count reached 1,240 of 15,000.</span><span class="tiny-pill">System</span></li>
-                  <li><span class="admin-log__time">09:20</span><strong>Mara</strong><span class="admin-log__text">Reviewed report #14 — a link post. No action needed.</span><span class="tiny-pill">Closed</span></li>
-                  <li><span class="admin-log__time">08:47</span><strong>System</strong><span class="admin-log__text">Opened report #14 from a member. Auto-review found no issue.</span><span class="tiny-pill">Report</span></li>
-                </ol>
-                <p class="admin-note">Preview data only. In the live app, this log is append-only and kept for 30 days.</p>
-              </div>
-            </section>
-
-            <section class="admin-panel" id="admin-panel-support" role="tabpanel" aria-labelledby="admin-tab-support" data-admin-panel="support">
-              <div class="admin-card">
-                <div class="admin-card__head admin-card__head--stack">
-                  <div><h3>Support</h3><p>Open tickets from the Help queue. Staff can see the chat, not passwords.</p></div>
-                  <span class="tiny-pill">2 open</span>
-                </div>
-                <div class="admin-tickets">
-                  <div class="admin-ticket">
-                    <span class="admin-ticket__main"><span class="tiny-pill" data-ticket-state>Open</span><strong>Cannot sign in after clearing browser</strong><small>@jules · account help · 12 minutes ago</small></span>
-                    <button class="pill pill--ghost pill--xxs" type="button" data-admin-resolve>Resolve</button>
-                  </div>
-                  <div class="admin-ticket">
-                    <span class="admin-ticket__main"><span class="tiny-pill" data-ticket-state>Waiting</span><strong>Where do downloads go?</strong><small>@niko · remote browser · 41 minutes ago</small></span>
-                    <button class="pill pill--ghost pill--xxs" type="button" data-admin-resolve>Resolve</button>
-                  </div>
-                </div>
-                <p class="admin-note">Ticket replies and account actions are visual only in this demo.</p>
-              </div>
-            </section>
-          </div>
-        </section>
-
+  <div class="game-modal" data-game-modal hidden>
+    <div class="game-modal__scrim" data-game-close></div>
+    <div class="game-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="game-modal-title">
+      <header class="game-modal__head">
+        <div class="game-modal__title-wrap">
+          <p class="eyebrow" data-game-category>Game</p>
+          <h2 id="game-modal-title" data-game-title>Game</h2>
+        </div>
+        <div class="game-modal__actions">
+          <button class="pill pill--ghost pill--xxs" type="button" data-game-reload><svg class="icon" aria-hidden="true"><use href="#i-reload"></use></svg> Reload</button>
+          <button class="pill pill--ghost pill--xxs" type="button" data-game-fullscreen>Fullscreen</button>
+          <button class="pill pill--light pill--xxs" type="button" data-game-close>Close</button>
+        </div>
+      </header>
+      <div class="game-modal__stage">
+        <div class="game-loading" data-game-loading>Loading game…</div>
+        <iframe class="game-frame" data-game-frame title="Game" allow="fullscreen; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups"></iframe>
       </div>
     </div>
   </div>
@@ -971,6 +650,7 @@
   </div>
   <script src="site-tools.js" defer></script>
   <script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>');</script>
+  <script src="games.js"></script>
   <script src="workspace.js"></script>
 </body>
 </html>

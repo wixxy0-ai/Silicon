@@ -16,49 +16,22 @@
       else window.localStorage.removeItem(TOKEN_KEY);
     } catch (error) { /* storage may be blocked */ }
   };
-  const VIEW_TITLES = { home: 'Home', chat: 'Chat', voice: 'Voice', browser: 'Browser', ai: 'Silicon AI', ranks: 'Ranks', settings: 'Settings', support: 'Support', admin: 'Manage' };
+  const OWNER_EMAIL = 'wixxy0@gmail.com';
+  const VIEW_TITLES = { home: 'Home', chat: 'Chat', games: 'Games', browser: 'Browser', ai: 'Silicon AI', ranks: 'Ranks', settings: 'Settings', support: 'Support', admin: 'Manage' };
   const SUPPORT_TOPICS = [
-    ['account help', 'Account help'], ['chat', 'Chat'], ['voice', 'Voice'],
+    ['account help', 'Account help'], ['chat', 'Chat'], ['games', 'Games'],
     ['browser', 'Browser'], ['safety', 'Safety'], ['other', 'Other']
   ];
   const RANK_BY_ROLE = { owner: 'Founder', host: 'Host', member: 'Member', guest: 'Guest' };
   const ROLE_LABEL = { owner: 'Owner', host: 'Host', member: 'Member', guest: 'Guest', moderator: 'Moderator' };
   const AVATAR_COLORS = { sage: '#6f9f73', amber: '#d3924a', oxblood: '#9a382e', violet: '#7c6bb0', slate: '#65788a', rose: '#b86a7c' };
+  const AVATAR_KEYS = Object.keys(AVATAR_COLORS);
 
   const CHANNELS = {
-    lobby: {
-      title: 'lobby', sub: 'General talk, links, and quiet hellos.', people: 5,
-      messages: [
-        { name: 'Mara', tag: 'Host', time: '17:36', text: 'Evening, all. The Lounge is open if anyone wants to talk instead of type.' },
-        { name: 'Jules', tag: 'Member', time: '17:37', text: 'Joining for ten minutes after I make tea.' },
-        { name: 'Niko', tag: 'Member', time: '17:38', text: 'I dropped the new reading list in #links. Two short pieces, no doom.' },
-        { name: 'Alfie', tag: 'Founder', time: '17:39', text: 'Nice. Keep it quiet in here tonight. Slow mode stays off unless it gets busy.' },
-        { name: 'Sana', tag: 'Member', time: '17:41', text: 'Quiet is good. I am mostly reading tonight.' }
-      ]
-    },
-    introductions: {
-      title: 'introductions', sub: 'One hello, so we know who is in the room.', people: 4,
-      messages: [
-        { name: 'Sana', tag: 'Member', time: '16:02', text: 'Hello. I make small fonts and read too much. Learning to solder this winter.' },
-        { name: 'Ivo', tag: 'Member', time: '16:10', text: 'Ivo here. I take photos of empty stations and long roads. Happy to be here.' },
-        { name: 'Mara', tag: 'Host', time: '16:12', text: 'Welcome both. Take a seat in #lobby or the Lounge whenever you like.' }
-      ]
-    },
-    'off-topic': {
-      title: 'off-topic', sub: 'Tea, weather, and other small things.', people: 3,
-      messages: [
-        { name: 'Jules', tag: 'Member', time: '15:40', text: 'It is dark at 4pm and I have decided to like it.' },
-        { name: 'Niko', tag: 'Member', time: '15:43', text: 'Dark at 4, soup at 5. That is the whole plan.' },
-        { name: 'Mara', tag: 'Host', time: '15:45', text: 'Correct on both counts.' }
-      ]
-    },
-    links: {
-      title: 'links', sub: 'Things worth reading, kept short.', people: 2,
-      messages: [
-        { name: 'Niko', tag: 'Member', time: '14:20', text: 'Field Notes, issue 04 — “The case for a slower internet.” Six minutes, worth it.' },
-        { name: 'Mara', tag: 'Host', time: '14:24', text: 'Radio Silence is a good companion for it. Both are open in the Browser.' }
-      ]
-    }
+    lobby: { title: 'lobby', sub: 'General talk, links, and quiet hellos.', messages: [] },
+    introductions: { title: 'introductions', sub: 'One hello, so we know who is in the room.', messages: [] },
+    'off-topic': { title: 'off-topic', sub: 'Tea, weather, and other small things.', messages: [] },
+    links: { title: 'links', sub: 'Things worth reading, kept short.', messages: [] }
   };
 
   const state = {
@@ -86,7 +59,10 @@
     aiRun: 0,
     aiTimer: 0,
     supportBusy: false,
-    voice: { joined: false, mic: true, deafen: true, hand: false },
+    announcements: [],
+    settings: { aiModeration: true },
+    gamesFilter: 'All',
+    gamesSearch: '',
     clearArmed: false,
     clearTimer: 0,
     chatBusy: false,
@@ -166,24 +142,31 @@
     const name = String(source.name || fallbackName).replace(/\s+/g, ' ').trim().slice(0, 24) || fallbackName;
     const rawLeft = Number(source.aiLeft);
     const rank = String(source.rank || RANK_BY_ROLE[role] || 'Member').trim().slice(0, 24) || RANK_BY_ROLE[role] || 'Member';
+    const email = String(source.email || '').trim().toLowerCase().slice(0, 80);
+    const owner = role !== 'guest' && (Boolean(source.isOwner) || (role === 'owner' && email === OWNER_EMAIL));
     return {
       id: String(source.id || (role === 'guest' ? 'guest' : '')),
       username,
       name,
-      email: String(source.email || '').trim().slice(0, 80),
+      email,
       role,
       rank,
       guest: role === 'guest',
       isAi: false,
-      aiLeft: Number.isFinite(rawLeft) ? Math.max(0, Math.min(AI_CAP, Math.floor(rawLeft))) : (role === 'guest' ? 0 : AI_CAP),
+      isOwner: owner,
+      aiLeft: owner ? AI_CAP : (Number.isFinite(rawLeft) ? Math.max(0, Math.min(AI_CAP, Math.floor(rawLeft))) : (role === 'guest' ? 0 : AI_CAP)),
       joinedAt: typeof source.joinedAt === 'string' ? source.joinedAt : new Date().toISOString(),
       bio: String(source.bio || '').slice(0, 160),
       avatarColor: String(source.avatarColor || '')
     };
   }
 
+  function isOwner(profile = state.profile) {
+    return Boolean(profile && !profile.guest && (profile.isOwner || (profile.role === 'owner' && String(profile.email || '').toLowerCase() === OWNER_EMAIL)));
+  }
+
   function isStaff(profile = state.profile) {
-    return Boolean(profile && !profile.guest && (profile.role === 'owner' || profile.role === 'host'));
+    return Boolean(profile && !profile.guest && (isOwner(profile) || profile.role === 'host'));
   }
 
   function clearLegacyStorage() {
@@ -219,10 +202,27 @@
     return data || {};
   }
 
+  function avatarColorKey(user) {
+    if (!user) return 'sage';
+    if (AVATAR_COLORS[user.avatarColor]) return user.avatarColor;
+    if (user.isAi) return 'sage';
+    const seed = String(user.id || user.username || user.name || 'silicon').toLowerCase();
+    let hash = 0;
+    for (let i = 0; i < seed.length; i += 1) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+    return AVATAR_KEYS[Math.abs(hash) % AVATAR_KEYS.length];
+  }
+
+  function colorHex(user) {
+    return AVATAR_COLORS[avatarColorKey(user)] || AVATAR_COLORS.sage;
+  }
+
+  function avatarCSS(user) {
+    const color = colorHex(user);
+    return '--avatar:' + color + ';background:linear-gradient(145deg,' + color + ',rgba(0,0,0,.45));border-color:' + color + ';color:#fff';
+  }
+
   function avatarStyle(user) {
-    if (!user || !user.isAi) return '';
-    const color = AVATAR_COLORS[user.avatarColor] || AVATAR_COLORS.sage;
-    return ' style="background:linear-gradient(145deg, ' + color + ', rgba(0, 0, 0, 0.4)); border-color:' + color + '; color:#fff"';
+    return ' style="' + avatarCSS(user) + '"';
   }
 
   function userIdOf(user) {
@@ -381,6 +381,8 @@
     if (Array.isArray(payload.ranks)) state.ranks = payload.ranks;
     if (payload.channels && typeof payload.channels === 'object') state.channels = payload.channels;
     if (payload.messages && typeof payload.messages === 'object') state.chatMessages = payload.messages;
+    if (Array.isArray(payload.announcements)) state.announcements = payload.announcements;
+    if (payload.settings && typeof payload.settings === 'object') state.settings = { aiModeration: payload.settings.aiModeration !== false };
     if (Array.isArray(payload.reports)) state.reports = payload.reports;
     if (Array.isArray(payload.logs)) state.logs = payload.logs;
     if (Array.isArray(payload.tickets)) state.tickets = payload.tickets;
@@ -411,6 +413,8 @@
     state.myTickets = [];
     state.keys = [];
     state.stats = {};
+    state.announcements = [];
+    state.settings = { aiModeration: true };
     state.ai = {};
     state.supportBusy = false;
     state.adminTab = 'modmenu';
@@ -459,6 +463,8 @@
     state.myTickets = [];
     state.keys = [];
     state.stats = {};
+    state.announcements = [];
+    state.settings = { aiModeration: true };
     state.ai = {};
     state.supportBusy = false;
     state.channels = {};
@@ -517,7 +523,10 @@
     state.peopleOpen = true;
     state.aiMsgs = [];
     state.aiThreadTitle = 'New chat';
-    state.voice = { joined: false, mic: true, deafen: true, hand: false };
+    state.gamesFilter = 'All';
+    state.gamesSearch = '';
+    const gameSearch = $('[data-games-search]');
+    if (gameSearch) gameSearch.value = '';
     state.clearArmed = false;
 
     makeChannelMessages();
@@ -525,7 +534,8 @@
     syncPeoplePanel();
     renderAiThread();
     updateAiQuotaUI();
-    resetVoiceUI();
+    renderAnnouncements();
+    renderGames();
     resetAdminUI();
     const supportForm = $('[data-support-form]');
     if (supportForm) supportForm.reset();
@@ -585,6 +595,7 @@
     if (options.updateHash !== false) setHash(target, Boolean(options.replace));
     if (target === 'chat') scrollChatToBottom(false);
     if (target === 'ai') scrollAiToBottom(false);
+    if (target === 'games') renderGames();
   }
 
   function openRail() {
@@ -633,7 +644,8 @@
     const role = ROLE_LABEL[profile.role] || 'Member';
     const roleLine = profile.guest ? 'Guest · read-only chat' : (profile.rank === role ? role : profile.rank + ' · ' + role);
 
-    $$('[data-user-initial]').forEach((node) => { node.textContent = initials(profile.name); });
+    $$('[data-user-initial]').forEach((node) => { node.textContent = initials(profile.name); node.style.cssText = avatarCSS(profile); });
+    $$('[data-user-initial-big]').forEach((node) => { node.textContent = initials(profile.name); node.style.cssText = avatarCSS(profile); });
     $$('[data-user-name]').forEach((node) => { node.textContent = profile.name; });
     $$('[data-user-role]').forEach((node) => { node.textContent = roleLine; });
     $$('[data-role-pill]').forEach((node) => { node.textContent = role; });
@@ -657,40 +669,51 @@
     if (deleteAccount) deleteAccount.hidden = profile.guest;
 
     const seatCount = state.members.filter((user) => user.kind !== 'ai' && user.role !== 'guest').length;
-    $$('[data-home-seats]').forEach((node) => { node.textContent = seatCount + ' of 100 seats filled'; });
+    const gameTotal = window.SILICON_GAMES && Array.isArray(window.SILICON_GAMES.games) ? window.SILICON_GAMES.games.length : 0;
+    $$('[data-home-seats]').forEach((node) => { node.textContent = seatCount + (seatCount === 1 ? ' account' : ' accounts') + (gameTotal ? ' · ' + gameTotal + ' games' : ''); });
+    $$('[data-games-count]').forEach((node) => { node.textContent = gameTotal ? gameTotal + ' games' : 'Games'; });
+    $$('[data-games-count-top]').forEach((node) => { node.textContent = gameTotal ? gameTotal + ' games' : 'Games'; });
+    $$('[data-games-total]').forEach((node) => { node.textContent = String(gameTotal); });
+    $$('[data-games-count-text]').forEach((node) => { node.textContent = gameTotal + ' games in the pack'; });
     renderRanksList();
     renderPeoplePanel();
     renderAdmin();
     renderSupportUI();
+    renderAnnouncements();
+    renderGames();
 
     const nameInput = $('[data-settings-name-input]');
     if (nameInput) nameInput.value = profile.guest ? '' : profile.name;
     const emailInput = $('[data-settings-email-input]');
-    if (emailInput) emailInput.value = profile.guest ? '' : profile.email;
+    if (emailInput) {
+      emailInput.value = profile.guest ? '' : profile.email;
+      const locked = isOwner(profile);
+      emailInput.readOnly = locked;
+      emailInput.title = locked ? 'The owner email is locked to ' + OWNER_EMAIL + '.' : '';
+    }
 
     updateChatComposer();
     updateAiQuotaUI();
-    updateVoiceSelfIdentity();
     renderRank(profile.rank);
   }
 
   function updateAiQuotaUI() {
     const profile = state.profile;
     if (!profile) return;
-    const staff = isStaff(profile);
+    const owner = isOwner(profile);
     const left = profile.aiLeft;
-    const quotaText = staff ? 'Unlimited' : left + ' left';
-    const percent = staff ? 1 : Math.max(0, Math.min(1, left / AI_CAP));
+    const quotaText = owner ? 'Unlimited' : left + ' left';
+    const percent = owner ? 1 : Math.max(0, Math.min(1, left / AI_CAP));
 
     $$('[data-ai-quota-text]').forEach((node) => { node.textContent = quotaText; });
     $$('[data-ai-sidebar-text]').forEach((node) => { node.textContent = quotaText; });
     $$('[data-ai-meter]').forEach((node) => { node.style.transform = 'scaleX(' + percent + ')'; });
-    $$('[data-home-ai-meta]').forEach((node) => { node.textContent = staff ? 'Unlimited' : left + ' messages left'; });
-    $$('[data-home-ai-foot]').forEach((node) => { node.textContent = staff ? 'AI: unlimited' : 'AI: ' + left + ' messages left'; });
-    $$('[data-ai-sidebar-note]').forEach((node) => { node.textContent = staff ? 'No message cap.' : '125 messages this cycle'; });
-    $$('[data-ai-quota-note]').forEach((node) => { node.textContent = staff ? 'Messages are unlimited.' : '125 messages per person.'; });
+    $$('[data-home-ai-meta]').forEach((node) => { node.textContent = owner ? 'Owner · unlimited' : left + ' messages left'; });
+    $$('[data-home-ai-foot]').forEach((node) => { node.textContent = owner ? 'Owner: no cap, no AI filter' : 'AI: ' + left + ' messages left'; });
+    $$('[data-ai-sidebar-note]').forEach((node) => { node.textContent = owner ? 'Owner · no cap, no filter' : '125 messages this cycle'; });
+    $$('[data-ai-quota-note]').forEach((node) => { node.textContent = owner ? 'Owner mode: no message limit and no AI filter.' : '125 messages per person.'; });
 
-    const limited = !staff && left <= 0;
+    const limited = !owner && left <= 0;
     const input = $('[data-ai-input]');
     if (input) {
       input.disabled = limited;
@@ -703,13 +726,10 @@
     const connected = Boolean(ai.configured);
     const note = $('[data-ai-compose-note]');
     if (note) {
+      const ownerMode = owner ? ' Owner mode: no message cap and no AI filter.' : '';
       if (limited) note.textContent = 'You have used all 125 messages for this cycle.';
-      else if (!connected) note.textContent = staff
-        ? 'Silicon AI is not connected. Add a Google Gemini key in Manage → AI accounts.'
-        : 'Silicon AI is not connected yet.';
-      else note.textContent = (staff
-        ? 'Connected to Google Gemini. Silicon AI can make mistakes.'
-        : 'Connected to Google Gemini. Silicon AI can make mistakes. Messages are limited to 125 per person.');
+      else if (!connected) note.textContent = (isStaff(profile) ? 'Silicon AI is not connected. Add a Google Gemini key in Manage → AI accounts.' : 'Silicon AI is not connected yet.') + ownerMode;
+      else note.textContent = 'Connected to Google Gemini. Silicon AI can make mistakes.' + (owner ? ownerMode : ' Messages are limited to 125 per person.');
     }
   }
 
@@ -755,6 +775,11 @@
     let previousName = '';
     let html = '<div class="chat-day"><span>' + escapeHTML(dayLabel()) + '</span></div>';
 
+    if (!messages.length) {
+      box.innerHTML = html + '<div class="chat-empty"><strong>No messages yet.</strong><span>Start the conversation in #' + escapeHTML(state.chatChannel) + '.</span></div>';
+      return;
+    }
+
     messages.forEach((message, index) => {
       const followup = index > 0 && previousName === message.name;
       let classes = 'chat-msg';
@@ -764,16 +789,20 @@
       if (appendMode) classes += index === messages.length - 1 ? ' is-new' : ' is-plain';
       const delay = appendMode ? 0 : Math.min(index, 8);
       const isOwn = Boolean(me && message.authorId && message.authorId === me.id);
+      const colorKey = message.avatarColor || message.color;
+      const color = AVATAR_COLORS[message.color] || AVATAR_COLORS[colorKey] || colorHex({ avatarColor: colorKey, isAi: message.isAi, id: message.authorId, name: message.name });
       const avatarClass = message.isAi ? 'avatar--dim' : (isOwn || message.tag === 'Founder' ? 'avatar--self' : 'avatar--dim');
-      const style = message.isAi ? avatarStyle({ isAi: true, avatarColor: message.avatarColor }) : '';
+      const style = avatarStyle({ isAi: Boolean(message.isAi), avatarColor: colorKey, id: message.authorId, name: message.name });
       const tag = message.tag ? '<span class="tiny-pill">' + escapeHTML(message.tag) + '</span>' : '';
       const aiTag = message.isAi && message.showAiTag ? '<span class="tiny-pill tiny-pill--ai">AI</span>' : '';
       let tools = '';
       if (message.id && !message.deleted) {
-        if (staff) tools = '<button type="button" class="chat-msg__tool" data-mod-delete-msg="' + escapeHTML(message.id) + '" title="Remove this message">Remove</button>';
+        const author = message.authorId ? state.members.find((user) => user.id === message.authorId) : null;
+        const ownerMessage = Boolean(author && author.role === 'owner');
+        if (staff && (!ownerMessage || isOwner(me))) tools = '<button type="button" class="chat-msg__tool" data-mod-delete-msg="' + escapeHTML(message.id) + '" title="Remove this message">Remove</button>';
         else if (me && !me.guest && !isOwn) tools = '<button type="button" class="chat-msg__tool" data-report-msg="' + escapeHTML(message.id) + '" title="Report this message">Report</button>';
       }
-      html += '<article class="' + classes + '" data-message-id="' + escapeHTML(message.id || '') + '" style="--i:' + delay + '">' +
+      html += '<article class="' + classes + '" data-message-id="' + escapeHTML(message.id || '') + '" style="--i:' + delay + ';--msg-color:' + color + '">' +
         '<span class="avatar chat-msg__avatar ' + avatarClass + '"' + style + ' aria-hidden="true">' + escapeHTML(initials(message.name)) + '</span>' +
         '<div class="chat-msg__body">' +
           '<div class="chat-msg__head"><span class="chat-msg__name">' + escapeHTML(message.name) + '</span>' + tag + aiTag + '<span class="chat-msg__time">' + escapeHTML(message.time) + '</span>' + (tools ? '<span class="chat-msg__tools">' + tools + '</span>' : '') + '</div>' +
@@ -824,7 +853,7 @@
         const line = user.rank && user.rank !== roleText ? user.rank + ' · ' + roleText : roleText;
         const ai = user.isAi && user.showAiTag ? '<span class="tiny-pill tiny-pill--ai">AI</span>' : '';
         const avatarClass = user.isAi ? 'avatar--dim' : (user.role === 'owner' ? 'avatar--self' : 'avatar--dim');
-        html += '<div class="person"><span class="avatar ' + avatarClass + '"' + avatarStyle(user) + ' aria-hidden="true">' + escapeHTML(initials(user.name)) + '</span><span class="person__info"><strong>' + escapeHTML(user.name) + ' ' + ai + '</strong><small>' + escapeHTML(line) + '</small></span><span class="person__sq" aria-hidden="true"></span></div>';
+        html += '<div class="person"><span class="avatar ' + avatarClass + '"' + avatarStyle(user) + ' aria-hidden="true">' + escapeHTML(initials(user.name)) + '</span><span class="person__info"><strong style="--user:' + colorHex(user) + '">' + escapeHTML(user.name) + ' ' + ai + '</strong><small>' + escapeHTML(line) + '</small></span><span class="person__sq" aria-hidden="true"></span></div>';
       });
     });
     list.innerHTML = html || '<p class="chat-people__note">No accounts yet.</p>';
@@ -993,9 +1022,9 @@
     if (!state.profile || state.aiBusy) return false;
     const text = String(raw == null ? '' : raw).trim();
     if (!text) return false;
-    const staff = isStaff();
+    const owner = isOwner();
     const profileRef = state.profile;
-    if (!staff && profileRef.aiLeft <= 0) {
+    if (!owner && profileRef.aiLeft <= 0) {
       updateAiQuotaUI();
       toast('You have used all 125 AI messages this cycle.');
       return false;
@@ -1019,14 +1048,17 @@
       if (state.aiRun !== runId || state.profile !== profileRef) return true;
       state.aiBusy = false;
       state.aiMsgs.push({ role: 'ai', text: result.reply || 'No reply came back. Try again.' });
-      if (result.profile && result.profile.aiLeft !== undefined) {
-        profileRef.aiLeft = result.profile.aiLeft;
-        if (state.profile === profileRef) state.profile.aiLeft = result.profile.aiLeft;
+      if (result.profile && result.profile.aiLeft !== undefined && !isOwner(profileRef)) {
+        const nextLeft = Number(result.profile.aiLeft);
+        if (Number.isFinite(nextLeft)) {
+          profileRef.aiLeft = nextLeft;
+          if (state.profile === profileRef) state.profile.aiLeft = nextLeft;
+        }
       }
       renderAiThread();
       updateAiQuotaUI();
       scrollAiToBottom(true);
-      if (!isStaff(profileRef) && profileRef.aiLeft <= 0) toast('That was your last AI message this cycle.');
+      if (!isOwner(profileRef) && profileRef.aiLeft <= 0) toast('That was your last AI message this cycle.');
     } catch (error) {
       if (state.aiRun !== runId || state.profile !== profileRef) return true;
       state.aiBusy = false;
@@ -1072,167 +1104,9 @@
     });
   }
 
-  /* ---------- Voice ---------- */
-  const VOICE_ORDER = ['mara', 'jules', 'niko', 'ivo', 'sana', 'you'];
-  const VOICE_NAMES = { mara: 'Mara', jules: 'Jules', niko: 'Niko', ivo: 'Ivo', sana: 'Sana' };
-  let voiceIndex = 0;
-  let voiceTimer = 0;
-
-  function updateVoiceSelfLabels() {
-    const selfTile = $('[data-app-voice-self]');
-    if (!selfTile) return;
-    const label = selfTile.querySelector('.voice-tile__state');
-    if (!label) return;
-    if (selfTile.classList.contains('is-speaking')) { label.textContent = 'Speaking'; return; }
-    const voice = state.voice;
-    label.textContent = !voice.joined ? 'Not joined' : (voice.hand ? 'Hand raised' : (voice.mic ? 'Live' : 'Muted'));
-  }
-
-  function updateVoiceSelfIdentity() {
-    const selfTile = $('[data-app-voice-self]');
-    if (!selfTile) return;
-    const profile = state.profile;
-    const initialEl = selfTile.querySelector('.voice-tile__initial');
-    if (initialEl) initialEl.textContent = initials(profile ? profile.name : 'Guest');
-    const nameEl = selfTile.querySelector('.voice-tile__name');
-    if (nameEl) {
-      if (!profile) nameEl.textContent = 'You';
-      else if (profile.guest) nameEl.textContent = 'Guest';
-      else nameEl.innerHTML = escapeHTML(profile.name) + ' <span class="tiny-pill">' + escapeHTML(profile.rank) + '</span>';
-    }
-    updateVoiceSelfLabels();
-  }
-
-  function syncVoiceUI() {
-    const voice = state.voice;
-    const micButton = $('[data-app-voice-mic]');
-    if (micButton) {
-      micButton.classList.toggle('is-active', voice.mic);
-      micButton.setAttribute('aria-pressed', String(voice.mic));
-      const label = $('[data-app-voice-mic-label]');
-      if (label) label.textContent = voice.mic ? 'Mic' : 'Muted';
-    }
-    const deafenButton = $('[data-app-voice-deafen]');
-    if (deafenButton) {
-      deafenButton.classList.toggle('is-active', voice.deafen);
-      deafenButton.setAttribute('aria-pressed', String(voice.deafen));
-      const label = $('[data-app-voice-deafen-label]');
-      if (label) label.textContent = voice.deafen ? 'Audio' : 'Deafened';
-    }
-    const handButton = $('[data-app-voice-hand]');
-    if (handButton) {
-      handButton.classList.toggle('is-active', voice.hand);
-      handButton.setAttribute('aria-pressed', String(voice.hand));
-      const label = $('[data-app-voice-hand-label]');
-      if (label) label.textContent = voice.hand ? 'Hand raised' : 'Raise hand';
-    }
-    const selfTile = $('[data-app-voice-self]');
-    if (selfTile) {
-      selfTile.classList.toggle('is-hand', voice.joined && voice.hand);
-      selfTile.classList.toggle('is-joined', voice.joined);
-    }
-    const joinButton = $('[data-app-voice-join]');
-    if (joinButton) {
-      joinButton.textContent = voice.joined ? 'Leave room' : 'Join room';
-      joinButton.classList.toggle('pill--light', !voice.joined);
-      joinButton.classList.toggle('pill--ghost', voice.joined);
-    }
-    const stateLabel = $('[data-app-voice-state]');
-    if (stateLabel) {
-      stateLabel.textContent = !voice.joined
-        ? 'Listening in preview'
-        : (voice.hand ? 'Hand raised' : (voice.mic ? 'In the room · mic on' : 'In the room · muted'));
-    }
-    updateVoiceSelfLabels();
-  }
-
-  function setVoiceSpeaker(id) {
-    $$('[data-app-voice-tile]').forEach((tile) => {
-      const speaking = tile.dataset.speaker === id;
-      tile.classList.toggle('is-speaking', speaking);
-      const stateLabel = tile.querySelector('.voice-tile__state');
-      if (tile.hasAttribute('data-app-voice-self')) {
-        if (speaking) { if (stateLabel) stateLabel.textContent = 'Speaking'; }
-        else updateVoiceSelfLabels();
-      } else if (stateLabel) {
-        stateLabel.textContent = speaking ? 'Speaking' : 'Listening';
-      }
-    });
-    const label = $('[data-app-voice-speaking]');
-    if (label) {
-      const name = id === 'you' ? (state.profile ? state.profile.name : 'You') : (VOICE_NAMES[id] || 'Someone');
-      label.textContent = name + ' is speaking';
-    }
-  }
-
-  function voiceSelfCanSpeak() {
-    return state.voice.joined && state.voice.mic;
-  }
-
-  function advanceVoiceSpeaker() {
-    for (let i = 0; i < VOICE_ORDER.length; i += 1) {
-      voiceIndex = (voiceIndex + 1) % VOICE_ORDER.length;
-      const id = VOICE_ORDER[voiceIndex];
-      if (id === 'you' && !voiceSelfCanSpeak()) continue;
-      setVoiceSpeaker(id);
-      return;
-    }
-    voiceIndex = 0;
-    setVoiceSpeaker('mara');
-  }
-
-  function ensureVoiceSpeakerValid() {
-    if (VOICE_ORDER[voiceIndex] === 'you' && !voiceSelfCanSpeak()) {
-      advanceVoiceSpeaker();
-    } else {
-      updateVoiceSelfLabels();
-    }
-  }
-
-  function resetVoiceUI() {
-    state.voice = { joined: false, mic: true, deafen: true, hand: false };
-    voiceIndex = 0;
-    updateVoiceSelfIdentity();
-    syncVoiceUI();
-    setVoiceSpeaker('mara');
-  }
-
-  function initVoice() {
-    $('[data-app-voice-join]')?.addEventListener('click', () => {
-      state.voice.joined = !state.voice.joined;
-      if (!state.voice.joined) state.voice.hand = false;
-      syncVoiceUI();
-      if (!state.voice.joined) ensureVoiceSpeakerValid();
-      else updateVoiceSelfLabels();
-      toast(state.voice.joined ? 'Joined the Lounge (preview).' : 'Left the Lounge.');
-    });
-    $('[data-app-voice-mic]')?.addEventListener('click', () => {
-      state.voice.mic = !state.voice.mic;
-      syncVoiceUI();
-      ensureVoiceSpeakerValid();
-      toast(state.voice.mic ? 'Mic on (preview).' : 'Mic muted (preview).');
-    });
-    $('[data-app-voice-deafen]')?.addEventListener('click', () => {
-      state.voice.deafen = !state.voice.deafen;
-      syncVoiceUI();
-      toast(state.voice.deafen ? 'Audio on (preview).' : 'Audio deafened (preview).');
-    });
-    $('[data-app-voice-hand]')?.addEventListener('click', () => {
-      state.voice.hand = !state.voice.hand;
-      syncVoiceUI();
-      toast(state.voice.hand ? 'Hand raised (preview).' : 'Hand lowered.');
-    });
-    if (!reduceMotion.matches) {
-      voiceTimer = window.setInterval(() => {
-        if (!document.hidden && state.profile && state.view === 'voice') advanceVoiceSpeaker();
-      }, 3200);
-    }
-    window.addEventListener('beforeunload', () => window.clearInterval(voiceTimer));
-  }
-
   /* ---------- Ranks ---------- */
   const RANKS = {
-    Founder: { mark: 'F', desc: 'The owner’s mark. One per room.' },
+    Founder: { mark: 'F', desc: 'Only ' + OWNER_EMAIL + ' can hold this mark. Full access.' },
     Host: { mark: 'H', desc: 'For the people who keep the room warm.' },
     Moderator: { mark: 'M', desc: 'Keeps chat calm. AI moderators use this rank by default.' },
     Member: { mark: 'M', desc: 'A quiet badge. No extra power.' },
@@ -1747,8 +1621,9 @@
     if (empty) empty.hidden = visible > 0;
   }
 
-  function adminRankOptions(selected) {
-    const ranks = state.ranks.length ? state.ranks.slice().sort((a, b) => (b.priority || 0) - (a.priority || 0)) : rankFallbackList();
+  function adminRankOptions(selected, user) {
+    const ranks = (state.ranks.length ? state.ranks.slice().sort((a, b) => (b.priority || 0) - (a.priority || 0)) : rankFallbackList())
+      .filter((rank) => String(rank.name).toLowerCase() !== 'founder' || (user && user.role === 'owner'));
     return ranks.map((rank) => '<option value="' + escapeHTML(rank.name) + '"' + (rank.name === selected ? ' selected' : '') + '>' + escapeHTML(rank.name) + '</option>').join('');
   }
 
@@ -1776,6 +1651,8 @@
     const slow = Number(meta.slowSeconds) || 0;
     const slowOptions = [[0, 'Off'], [5, '5 seconds'], [10, '10 seconds'], [30, '30 seconds'], [60, '60 seconds']]
       .map((item) => '<option value="' + item[0] + '"' + (slow === item[0] ? ' selected' : '') + '>' + item[1] + '</option>').join('');
+    const aiOn = !state.settings || state.settings.aiModeration !== false;
+    const owner = isOwner();
     box.innerHTML = `
       <div class="admin-form-row">
         <label class="field field--compact"><span class="field__label">Channel</span><select data-mod-channel>${keys.map((item) => '<option value="' + escapeHTML(item) + '"' + (item === key ? ' selected' : '') + '>#' + escapeHTML(state.channels[item].title || item) + '</option>').join('')}</select></label>
@@ -1786,10 +1663,12 @@
         <button class="pill pill--light pill--xxs" type="button" data-mod-apply-slow>Apply slow mode</button>
         <span class="mod-status">#${escapeHTML(key)} · ${meta.locked ? 'Locked' : 'Open'} · ${slow ? 'Slow mode ' + slow + 's' : 'Slow mode off'}</span>
       </div>
+      <label class="ai-check mod-ai-filter"><input type="checkbox" data-mod-ai-filter ${aiOn ? 'checked' : ''}${owner ? '' : ' disabled'}><span>AI moderation and message filter · ${aiOn ? 'On' : 'Off'} (default on). AI moderators always ignore the owner.${owner ? '' : ' Owner only.'}</span></label>
       <form class="admin-inline-form" data-admin-announce-form>
-        <label class="field field--compact field--grow"><span class="field__label">Announcement</span><input type="text" maxlength="300" placeholder="Post a notice in #lobby" autocomplete="off" data-admin-announce-input></label>
+        <label class="field field--compact field--grow"><span class="field__label">Announcement</span><input type="text" maxlength="300" placeholder="Post a colored notice on Home and in #lobby" autocomplete="off" data-admin-announce-input></label>
         <button class="pill pill--light pill--xxs" type="submit">Post notice</button>
-      </form>`;
+      </form>
+      <p class="admin-note">Announcements get a random color and show on Home and in #lobby. The owner is never filtered or timed out.</p>`;
   }
 
   function renderAdminRecent() {
@@ -1811,6 +1690,7 @@
       ['Locked channels', locked.length ? locked.join(', ') : 'None'],
       ['Slow mode', slow.length ? slow.join(', ') : 'Off'],
       ['AI moderators', (stats.aiModerators == null ? 0 : stats.aiModerators) + ' active'],
+      ['AI moderation', state.settings && state.settings.aiModeration === false ? 'Off' : 'On'],
       ['API keys', (stats.activeKeys == null ? 0 : stats.activeKeys) + ' active'],
       ['Timed out', String(stats.timeouts == null ? 0 : stats.timeouts) + ' account(s)']
     ];
@@ -1844,7 +1724,7 @@
         '<span class="admin-member__info"><strong>' + escapeHTML(user.name) + '</strong><small>@' + escapeHTML(user.username) + ' · ' + escapeHTML(user.rank) + ' · ' + escapeHTML(roleLabel) + (user.email ? ' · ' + escapeHTML(user.email) : '') + '</small></span>' +
         '<span class="admin-member__badges">' + badges + '</span>' +
         '<span class="admin-member__actions">' +
-          '<select class="mini-select" aria-label="Set rank for ' + escapeHTML(user.name) + '" data-member-rank="' + escapeHTML(user.id) + '"' + disabled + '>' + adminRankOptions(user.rank) + '</select>' +
+          '<select class="mini-select" aria-label="Set rank for ' + escapeHTML(user.name) + '" data-member-rank="' + escapeHTML(user.id) + '"' + disabled + '>' + adminRankOptions(user.rank, user) + '</select>' +
           '<select class="mini-select" aria-label="Timeout ' + escapeHTML(user.name) + '" data-member-timeout="' + escapeHTML(user.id) + '"' + disabled + '>' + timeoutOptions + '</select>' +
           '<button class="pill pill--ghost pill--xxs admin-danger" type="button" data-member-remove="' + escapeHTML(user.id) + '"' + disabled + '>Remove</button>' +
         '</span>' +
@@ -2259,6 +2139,11 @@
       if (!target) return;
       const modChannel = target.closest('[data-mod-channel]');
       if (modChannel) { state.adminModChannel = modChannel.value; renderModMenu(); return; }
+      const aiFilter = target.closest('[data-mod-ai-filter]');
+      if (aiFilter) {
+        await runAdminAction(() => api('/api/admin/settings', { method: 'PATCH', body: { aiModeration: aiFilter.checked } }), aiFilter.checked ? 'AI moderation turned on.' : 'AI moderation turned off.');
+        return;
+      }
       const memberRank = target.closest('[data-member-rank]');
       if (memberRank) {
         await runAdminAction(() => api('/api/admin/users/' + encodeURIComponent(memberRank.dataset.memberRank) + '/rank', { method: 'PATCH', body: { rank: memberRank.value } }), 'Rank updated to ' + memberRank.value + '.');
@@ -2285,7 +2170,8 @@
         const input = $('[data-admin-announce-input]', form);
         const text = (input?.value || '').trim();
         if (text.length < 2) { toast('Write an announcement first.'); input?.focus(); return; }
-        await runAdminAction(() => api('/api/admin/announce', { method: 'POST', body: { channel: 'lobby', text } }), 'Announcement posted in #lobby.');
+        const ok = await runAdminAction(() => api('/api/admin/announce', { method: 'POST', body: { channel: 'lobby', text } }), 'Announcement posted with a random color.');
+        if (ok && input) input.value = '';
         return;
       }
       if (form.matches('[data-rank-form]')) {
@@ -2338,129 +2224,220 @@
     selectAdminTab(state.adminTab);
   }
 
-  /* ---------- Remote browser (visual preview) ---------- */
-  function initBrowser() {
-    const browserApp = $('[data-browser-app]');
-    if (!browserApp) return;
-    const browserTabButtons = $$('[data-browser-tab]', browserApp);
-    const browserPages = $$('[data-browser-page]', browserApp);
-    const addressInput = $('[data-browser-address]', browserApp);
-    const addressForm = $('[data-browser-form]', browserApp);
-    const backButton = $('[data-browser-back]', browserApp);
-    const forwardButton = $('[data-browser-forward]', browserApp);
-    const reloadButton = $('[data-browser-reload]', browserApp);
-    const newTabButton = $('[data-browser-newtab]', browserApp);
-    const starButton = $('[data-browser-star]', browserApp);
-    const downloadButton = $('[data-browser-download]', browserApp);
-    const menuButton = $('[data-browser-menu]', browserApp);
-    const downloadShelf = $('[data-download-shelf]', browserApp);
-    const downloadClose = $('[data-download-close]', browserApp);
-    const downloadOpen = $('[data-download-open]', browserApp);
-    const downloadJump = $('[data-download-jump]', browserApp);
-    const searchForm = $('[data-browser-search]', browserApp);
-    const radioButton = $('[data-radio-toggle]', browserApp);
-    const radioLabel = $('[data-radio-label]', browserApp);
+  /* ---------- Announcements ---------- */
+  function renderAnnouncements() {
+    const box = $('[data-app-announcements]');
+    if (!box) return;
+    const list = Array.isArray(state.announcements) ? state.announcements.slice(0, 3) : [];
+    if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '<div class="announce__head"><p class="eyebrow">Announcements</p><span class="announce__count">' + escapeHTML(list.length === 1 ? 'Latest notice' : 'Latest ' + list.length + ' notices') + '</span></div>' +
+      '<div class="announce__list">' + list.map((item) => {
+        const color = AVATAR_COLORS[item.color] || colorHex({ avatarColor: item.color, id: item.id, name: item.authorName }) || '#f97316';
+        return '<article class="announce-card" style="--announce:' + color + '">' +
+          '<span class="announce-card__dot" aria-hidden="true"></span>' +
+          '<div class="announce-card__body"><p>' + escapeHTML(item.text || '') + '</p><small>' + escapeHTML(item.authorName || 'Owner') + ' · ' + escapeHTML(formatWhen(item.createdAt)) + '</small></div>' +
+        '</article>';
+      }).join('') + '</div>';
+  }
 
-    const urls = { start: 'silicon.page', notes: 'notes.silicon.page/quiet-web', radio: 'radio.silicon.page' };
-    const browserHistory = ['start'];
-    let historyIndex = 0;
-    let currentPage = 'start';
-    let loadTimer = 0;
+  /* ---------- Games ---------- */
+  const GAME_PLAYS_KEY = 'silicon.game.plays.v1';
+  const GAME_CACHE = new Map();
+  let gameModalId = '';
+  let gameLoadToken = 0;
 
-    function runLoadBar() {
-      browserApp.classList.remove('is-loading');
-      void browserApp.offsetWidth;
-      browserApp.classList.add('is-loading');
-      window.clearTimeout(loadTimer);
-      loadTimer = window.setTimeout(() => browserApp.classList.remove('is-loading'), 900);
-    }
+  function loadGamePlays() {
+    try {
+      const raw = window.localStorage.getItem(GAME_PLAYS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (error) { return {}; }
+  }
 
-    function renderBrowser() {
-      currentPage = browserHistory[historyIndex];
-      browserTabButtons.forEach((button) => {
-        const active = button.dataset.browserTab === currentPage;
-        button.classList.toggle('is-active', active);
-        button.setAttribute('aria-selected', String(active));
-      });
-      browserPages.forEach((page) => page.classList.toggle('is-active', page.dataset.browserPage === currentPage));
-      if (addressInput) addressInput.value = urls[currentPage];
-      if (backButton) backButton.disabled = historyIndex === 0;
-      if (forwardButton) forwardButton.disabled = historyIndex === browserHistory.length - 1;
-    }
+  function saveGamePlays(plays) {
+    try { window.localStorage.setItem(GAME_PLAYS_KEY, JSON.stringify(plays)); } catch (error) { /* storage may be blocked */ }
+  }
 
-    function goToPage(page, pushToHistory = true, withLoad = true) {
-      if (!urls[page]) return;
-      if (pushToHistory) {
-        browserHistory.splice(historyIndex + 1);
-        browserHistory.push(page);
-        historyIndex = browserHistory.length - 1;
-      }
-      renderBrowser();
-      if (withLoad) runLoadBar();
-    }
+  function gameCatalog() {
+    const data = window.SILICON_GAMES;
+    return data && Array.isArray(data.games) ? data : null;
+  }
 
-    browserTabButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        const page = button.dataset.browserTab;
-        if (page === currentPage) { runLoadBar(); return; }
-        goToPage(page, true, true);
-      });
+  function gameById(id) {
+    const catalog = gameCatalog();
+    return catalog ? catalog.games.find((game) => game.id === id) || null : null;
+  }
+
+  function gameListFromIds(catalog, ids) {
+    const map = new Map(catalog.games.map((game) => [game.id, game]));
+    return (ids || []).map((id) => map.get(id)).filter(Boolean);
+  }
+
+  function topPlayedGames(catalog, plays) {
+    return catalog.games.slice().sort((a, b) => {
+      const left = Number(b.plays || 0) + Number(plays[b.id] || 0) * 5000;
+      const right = Number(a.plays || 0) + Number(plays[a.id] || 0) * 5000;
+      return left - right;
     });
-    newTabButton?.addEventListener('click', () => { goToPage('start', true, true); toast('New tab opened — Silicon Start.'); });
-    backButton?.addEventListener('click', () => { if (historyIndex === 0) return; historyIndex -= 1; renderBrowser(); runLoadBar(); });
-    forwardButton?.addEventListener('click', () => { if (historyIndex >= browserHistory.length - 1) return; historyIndex += 1; renderBrowser(); runLoadBar(); });
-    reloadButton?.addEventListener('click', () => { runLoadBar(); toast('Preview page reloaded.'); });
-    addressForm?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (!addressInput) return;
-      const query = addressInput.value.trim().toLowerCase();
-      if (!query) { addressInput.value = urls[currentPage]; return; }
-      let page = null;
-      if (query.includes('radio') || query.includes('music') || query.includes('sound')) page = 'radio';
-      else if (query.includes('note') || query.includes('field') || query.includes('read')) page = 'notes';
-      else if (query.includes('silicon') || query.includes('start') || query.includes('home')) page = 'start';
-      if (!page) {
-        toast('Preview only — that address is not live.');
-        addressInput.value = urls[currentPage];
+  }
+
+  function gameCardHTML(game) {
+    const initial = String(game.title || '?').trim().charAt(0).toUpperCase() || '?';
+    return '<button class="game-card" type="button" data-game-play="' + escapeHTML(game.id) + '" title="Play ' + escapeHTML(game.title) + '">' +
+      '<span class="game-card__tile" style="--gc:' + escapeHTML(game.color || '#f97316') + '"><span class="game-card__initial" aria-hidden="true">' + escapeHTML(initial) + '</span></span>' +
+      '<span class="game-card__name">' + escapeHTML(game.title) + '</span>' +
+    '</button>';
+  }
+
+  function renderGames() {
+    const sectionsBox = $('[data-games-sections]');
+    const chipsBox = $('[data-games-chips]');
+    if (!sectionsBox) return;
+    const catalog = gameCatalog();
+    if (!catalog) {
+      sectionsBox.innerHTML = '<p class="games-empty">Games are loading. Refresh the page if they do not show.</p>';
+      return;
+    }
+    const total = catalog.games.length;
+    const plays = loadGamePlays();
+    const labels = ['All', 'Top played', 'Most played', 'Popular'].concat(catalog.categories || []);
+    if (!labels.includes(state.gamesFilter)) state.gamesFilter = 'All';
+    const topAll = topPlayedGames(catalog, plays);
+    const mostAll = gameListFromIds(catalog, catalog.sections && catalog.sections.most);
+    const popularAll = gameListFromIds(catalog, catalog.sections && catalog.sections.popular);
+    const byCategory = (name) => catalog.games.filter((game) => game.category === name).sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0));
+
+    if (chipsBox) {
+      const countFor = (label) => {
+        if (label === 'All') return total;
+        if (label === 'Top played') return Math.min(24, topAll.length);
+        if (label === 'Most played') return mostAll.length;
+        if (label === 'Popular') return popularAll.length;
+        return catalog.games.filter((game) => game.category === label).length;
+      };
+      chipsBox.innerHTML = labels.map((label) => '<button class="games-chip' + (label === state.gamesFilter ? ' is-active' : '') + '" type="button" data-games-filter="' + escapeHTML(label) + '" aria-pressed="' + String(label === state.gamesFilter) + '">' + escapeHTML(label) + ' <span>' + countFor(label) + '</span></button>').join('');
+    }
+
+    const query = String(state.gamesSearch || '').trim().toLowerCase();
+    let sections = [];
+    if (query) {
+      const matches = catalog.games.filter((game) => (game.title + ' ' + game.category + ' ' + game.id).toLowerCase().includes(query)).sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0));
+      sections = [{ title: 'Results for “' + state.gamesSearch.trim() + '”', games: matches, grid: true }];
+    } else if (state.gamesFilter === 'Top played') {
+      sections = [{ title: 'Top played', games: topAll.slice(0, 24) }];
+    } else if (state.gamesFilter === 'Most played') {
+      sections = [{ title: 'Most played', games: mostAll }];
+    } else if (state.gamesFilter === 'Popular') {
+      sections = [{ title: 'Popular now', games: popularAll }];
+    } else if (state.gamesFilter !== 'All') {
+      sections = [{ title: state.gamesFilter, games: byCategory(state.gamesFilter) }];
+    } else {
+      sections = [
+        { title: 'Top played', games: topAll.slice(0, 24) },
+        { title: 'Most played', games: mostAll },
+        { title: 'Popular now', games: popularAll },
+        ...(catalog.categories || []).map((category) => ({ title: category, games: byCategory(category) }))
+      ];
+    }
+
+    const visibleCount = query ? sections.reduce((sum, section) => sum + section.games.length, 0) : total;
+    $$('[data-games-count]').forEach((node) => { node.textContent = query ? visibleCount + (visibleCount === 1 ? ' game found' : ' games found') : total + ' games'; });
+    $$('[data-games-count-top]').forEach((node) => { node.textContent = total + ' games'; });
+    $$('[data-games-total]').forEach((node) => { node.textContent = String(total); });
+
+    const html = sections.map((section) => {
+      if (!section.games.length) return '';
+      const inner = section.grid
+        ? '<div class="games-grid">' + section.games.map(gameCardHTML).join('') + '</div>'
+        : '<div class="games-row__track" data-games-track>' + section.games.map(gameCardHTML).join('') + '</div>';
+      return '<section class="games-row" aria-label="' + escapeHTML(section.title) + '">' +
+        '<div class="games-row__head"><h2>' + escapeHTML(section.title) + '</h2><span>' + section.games.length + '</span></div>' +
+        inner + '</section>';
+    }).join('');
+    sectionsBox.innerHTML = html || '<p class="games-empty">No games match that search. Try another name.</p>';
+  }
+
+  async function openGame(id) {
+    const game = gameById(id);
+    const modal = $('[data-game-modal]');
+    const frame = $('[data-game-frame]');
+    const loading = $('[data-game-loading]');
+    if (!game || !modal || !frame || !loading) return;
+    const plays = loadGamePlays();
+    plays[id] = Number(plays[id] || 0) + 1;
+    saveGamePlays(plays);
+    gameModalId = id;
+    const token = (gameLoadToken += 1);
+    $$('[data-game-title]').forEach((node) => { node.textContent = game.title; });
+    $$('[data-game-category]').forEach((node) => { node.textContent = game.category || 'Game'; });
+    modal.hidden = false;
+    document.body.classList.add('is-game-open');
+    loading.hidden = false;
+    loading.classList.remove('is-error');
+    loading.textContent = 'Loading ' + game.title + '…';
+    let html = GAME_CACHE.get(game.id);
+    if (!html) {
+      const url = (API_BASE || '') + '/Offline-HTML-Games-Pack-master/offline/' + encodeURIComponent(game.file);
+      try {
+        const response = await fetch(url, { headers: API_BASE ? { 'ngrok-skip-browser-warning': 'true' } : {} });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        html = await response.text();
+      } catch (error) {
+        if (token === gameLoadToken) {
+          loading.classList.add('is-error');
+          loading.textContent = 'Could not load this game. Check that the laptop server is online, then try again.';
+        }
         return;
       }
-      goToPage(page, true, true);
-    });
-    $$('[data-open-page]', browserApp).forEach((button) => button.addEventListener('click', () => goToPage(button.dataset.openPage, true, true)));
-    searchForm?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const input = $('[data-browser-search-input]', searchForm);
-      const query = (input?.value || '').trim().toLowerCase();
-      if (!query) { input?.focus(); return; }
-      const page = query.includes('radio') || query.includes('music') || query.includes('sound') ? 'radio' : 'notes';
-      if (input) input.value = '';
-      goToPage(page, true, true);
-      toast('Preview: opened ' + (page === 'radio' ? 'Radio Silence.' : 'Field Notes.'));
-    });
-    starButton?.addEventListener('click', () => {
-      const next = starButton.getAttribute('aria-pressed') !== 'true';
-      starButton.setAttribute('aria-pressed', String(next));
-      toast(next ? 'Saved to bookmarks (preview).' : 'Removed from bookmarks.');
-    });
-    function setShelf(open) {
-      if (!downloadShelf || !downloadButton) return;
-      downloadShelf.classList.toggle('is-open', open);
-      downloadShelf.setAttribute('aria-hidden', String(!open));
-      downloadButton.setAttribute('aria-expanded', String(open));
+      GAME_CACHE.set(game.id, html);
     }
-    downloadButton?.addEventListener('click', () => setShelf(!(downloadShelf?.classList.contains('is-open'))));
-    downloadClose?.addEventListener('click', () => setShelf(false));
-    downloadJump?.addEventListener('click', () => { setShelf(true); toast('Download shelf open — preview file only.'); });
-    downloadOpen?.addEventListener('click', () => toast('Preview file only — downloads are not connected.'));
-    menuButton?.addEventListener('click', () => toast('Browser menu — preview only.'));
-    radioButton?.addEventListener('click', () => {
-      const playing = radioButton.getAttribute('aria-pressed') !== 'true';
-      radioButton.setAttribute('aria-pressed', String(playing));
-      radioButton.classList.toggle('is-playing', playing);
-      if (radioLabel) radioLabel.textContent = playing ? 'Playing · 01:24' : 'Listen now';
+    if (token !== gameLoadToken || modal.hidden) return;
+    frame.onload = () => { if (token === gameLoadToken) loading.hidden = true; };
+    frame.srcdoc = html;
+  }
+
+  function closeGame() {
+    const modal = $('[data-game-modal]');
+    if (!modal || modal.hidden) return;
+    gameLoadToken += 1;
+    gameModalId = '';
+    modal.hidden = true;
+    document.body.classList.remove('is-game-open');
+    const frame = $('[data-game-frame]');
+    if (frame) {
+      frame.onload = null;
+      frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#08090a}</style></head><body></body></html>';
+    }
+    renderGames();
+  }
+
+  function initGames() {
+    const search = $('[data-games-search]');
+    search?.addEventListener('input', () => { state.gamesSearch = search.value || ''; renderGames(); });
+    $('[data-games-chips]')?.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest('[data-games-filter]') : null;
+      if (!button) return;
+      state.gamesFilter = button.dataset.gamesFilter || 'All';
+      renderGames();
     });
-    setShelf(false);
-    renderBrowser();
+    $('[data-games-sections]')?.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest('[data-game-play]') : null;
+      if (button) openGame(button.dataset.gamePlay);
+    });
+    const modal = $('[data-game-modal]');
+    modal?.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      if (target.closest('[data-game-close]')) { closeGame(); return; }
+      if (target.closest('[data-game-reload]') && gameModalId) { GAME_CACHE.delete(gameModalId); openGame(gameModalId); return; }
+      if (target.closest('[data-game-fullscreen]')) {
+        const stage = $('.game-modal__stage', modal);
+        if (stage && typeof stage.requestFullscreen === 'function') stage.requestFullscreen().catch(() => {});
+      }
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && modal && !modal.hidden) closeGame(); });
+    renderGames();
   }
 
   /* ---------- Home search ---------- */
@@ -2476,38 +2453,30 @@
       const query = raw.toLowerCase();
       const routes = [
         { keys: ['chat', 'lobby', 'channel', 'message'], view: 'chat' },
-        { keys: ['voice', 'lounge', 'room', 'talk'], view: 'voice' },
+        { keys: ['game', 'play', 'pack', 'arcade', 'browser'], view: 'games' },
         { keys: ['ai', 'ask', 'helper', 'assistant', 'spark'], view: 'ai' },
-        { keys: ['rank', 'founder', 'host', 'guest'], view: 'ranks' },
+        { keys: ['rank', 'founder', 'host', 'guest', 'owner'], view: 'ranks' },
         { keys: ['setting', 'profile', 'account', 'export', 'data'], view: 'settings' },
-        { keys: ['admin', 'staff', 'moderation', 'support'], view: 'admin' }
+        { keys: ['admin', 'staff', 'moderation', 'support', 'announce'], view: 'admin' }
       ];
       let target = null;
-      if (/^(browser|web|search|open)\b/.test(query)) target = 'browser';
-      if (!target) {
-        for (const item of routes) {
-          if (!item.keys.some((key) => query.includes(key))) continue;
-          if (item.view === 'admin' && !isStaff()) continue;
-          target = item.view;
-          break;
-        }
+      for (const item of routes) {
+        if (!item.keys.some((key) => query.includes(key))) continue;
+        if (item.view === 'admin' && !isStaff()) continue;
+        target = item.view;
+        break;
       }
       input.value = '';
-      if (target === 'browser') {
-        routeTo('browser');
-        $('[data-browser-address]')?.focus();
-        toast('Remote browser open — type an address or a preview page.');
-        return;
-      }
       if (target) {
         routeTo(target);
+        if (target === 'games') {
+          const gameSearch = $('[data-games-search]');
+          if (gameSearch) { gameSearch.value = raw; state.gamesSearch = raw; renderGames(); }
+        }
         toast('Opened ' + VIEW_TITLES[target] + '.');
         return;
       }
-      routeTo('browser');
-      const address = $('[data-browser-address]');
-      if (address) { address.value = raw; address.focus(); }
-      toast('Preview only — the remote browser is not connected to the live web.');
+      toast('Nothing found. Try Chat, Games, AI, Ranks, or Support.');
     });
   }
 
@@ -2716,8 +2685,7 @@
     initRouter();
     initChat();
     initAi();
-    initVoice();
-    initBrowser();
+    initGames();
     initRanks();
     initSettings();
     initSupport();
