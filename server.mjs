@@ -150,7 +150,7 @@ function seedDb() {
   }
 
   const ranks = [
-    { id: 'founder', name: 'Founder', desc: 'Only ' + OWNER_EMAIL + ' can hold this rank. Full access.', priority: 500, builtin: true, mark: 'F' },
+    { id: 'founder', name: 'Founder', desc: 'Reserved for the owner. Full access.', priority: 500, builtin: true, mark: 'F' },
     { id: 'host', name: 'Host', desc: 'For the people who keep the room warm.', priority: 100, builtin: true, mark: 'H' },
     { id: 'moderator', name: 'Moderator', desc: 'Keeps chat calm. AI moderators use this rank by default.', priority: 50, builtin: true, mark: 'M' },
     { id: 'member', name: 'Member', desc: 'A quiet badge. No extra power.', priority: 10, builtin: true, mark: 'M' },
@@ -212,7 +212,7 @@ function normalizeDb(parsed) {
     if (!AI_COLORS.includes(u.avatarColor)) u.avatarColor = colorForUser(u);
   });
   const founder = parsed.ranks.find((r) => r.id === 'founder' || String(r.name || '').toLowerCase() === 'founder');
-  if (founder) founder.desc = 'Only ' + OWNER_EMAIL + ' can hold this rank. Full access.';
+  if (founder) founder.desc = 'Reserved for the owner. Full access.';
   return parsed;
 }
 function writeLocalCache(snapshot) {

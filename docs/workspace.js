@@ -1106,7 +1106,7 @@
 
   /* ---------- Ranks ---------- */
   const RANKS = {
-    Founder: { mark: 'F', desc: 'Only ' + OWNER_EMAIL + ' can hold this mark. Full access.' },
+    Founder: { mark: 'F', desc: 'Reserved for the owner. Full access.' },
     Host: { mark: 'H', desc: 'For the people who keep the room warm.' },
     Moderator: { mark: 'M', desc: 'Keeps chat calm. AI moderators use this rank by default.' },
     Member: { mark: 'M', desc: 'A quiet badge. No extra power.' },
