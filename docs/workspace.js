@@ -2322,7 +2322,11 @@
     const query = String(state.gamesSearch || '').trim().toLowerCase();
     let sections = [];
     if (query) {
-      const matches = catalog.games.filter((game) => (game.title + ' ' + game.category + ' ' + game.id).toLowerCase().includes(query)).sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0));
+      const compactQuery = query.replace(/\s+/g, '');
+      const matches = catalog.games.filter((game) => {
+        const haystack = (game.title + ' ' + game.category + ' ' + game.id).toLowerCase();
+        return haystack.includes(query) || haystack.replace(/\s+/g, '').includes(compactQuery);
+      }).sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0));
       sections = [{ title: 'Results for “' + state.gamesSearch.trim() + '”', games: matches, grid: true }];
     } else if (state.gamesFilter === 'Top played') {
       sections = [{ title: 'Top played', games: topAll.slice(0, 24) }];
