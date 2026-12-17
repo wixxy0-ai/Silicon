@@ -2362,15 +2362,17 @@
     sectionsBox.innerHTML = html || '<p class="games-empty">No games match that search. Try another name.</p>';
   }
 
-  async function openGame(id) {
+  async function openGame(id, options) {
     const game = gameById(id);
     const modal = $('[data-game-modal]');
     const frame = $('[data-game-frame]');
     const loading = $('[data-game-loading]');
     if (!game || !modal || !frame || !loading) return;
-    const plays = loadGamePlays();
-    plays[id] = Number(plays[id] || 0) + 1;
-    saveGamePlays(plays);
+    if (!options || options.count !== false) {
+      const plays = loadGamePlays();
+      plays[id] = Number(plays[id] || 0) + 1;
+      saveGamePlays(plays);
+    }
     gameModalId = id;
     const token = (gameLoadToken += 1);
     $$('[data-game-title]').forEach((node) => { node.textContent = game.title; });
@@ -2380,6 +2382,15 @@
     loading.hidden = false;
     loading.classList.remove('is-error');
     loading.textContent = 'Loading ' + game.title + '…';
+    if (game.external || game.proxyPath) {
+      const rawTarget = game.proxyPath || game.sourceUrl || '';
+      const target = /^https?:/i.test(rawTarget) ? rawTarget : (API_BASE || '') + rawTarget;
+      if (token !== gameLoadToken || modal.hidden || !target) return;
+      frame.onload = () => { if (token === gameLoadToken) loading.hidden = true; };
+      frame.removeAttribute('srcdoc');
+      frame.src = target + (options && options.reload ? (target.includes('?') ? '&' : '?') + 't=' + Date.now() : '');
+      return;
+    }
     let html = GAME_CACHE.get(game.id);
     if (!html) {
       const url = (API_BASE || '') + '/Offline-HTML-Games-Pack-master/offline/' + encodeURIComponent(game.file);
@@ -2398,6 +2409,7 @@
     }
     if (token !== gameLoadToken || modal.hidden) return;
     frame.onload = () => { if (token === gameLoadToken) loading.hidden = true; };
+    frame.removeAttribute('src');
     frame.srcdoc = html;
   }
 
@@ -2411,6 +2423,7 @@
     const frame = $('[data-game-frame]');
     if (frame) {
       frame.onload = null;
+      frame.removeAttribute('src');
       frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#08090a}</style></head><body></body></html>';
     }
     renderGames();
@@ -2434,7 +2447,12 @@
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       if (target.closest('[data-game-close]')) { closeGame(); return; }
-      if (target.closest('[data-game-reload]') && gameModalId) { GAME_CACHE.delete(gameModalId); openGame(gameModalId); return; }
+      if (target.closest('[data-game-reload]') && gameModalId) {
+        const current = gameById(gameModalId);
+        if (current && (current.external || current.proxyPath)) openGame(gameModalId, { count: false, reload: true });
+        else { GAME_CACHE.delete(gameModalId); openGame(gameModalId, { count: false }); }
+        return;
+      }
       if (target.closest('[data-game-fullscreen]')) {
         const stage = $('.game-modal__stage', modal);
         if (stage && typeof stage.requestFullscreen === 'function') stage.requestFullscreen().catch(() => {});

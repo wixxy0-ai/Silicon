@@ -1231,11 +1231,57 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+/* ---------- SteezyStunter proxy ---------- */
+const STEEZY_ORIGIN = 'https://steezystunter.netlify.app';
+async function serveSteezy(req, res, url) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'ngrok-skip-browser-warning, Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { 'Content-Type': 'text/plain' }); res.end('Method not allowed'); return; }
+  if (url.pathname === '/steezy') { res.writeHead(302, { Location: '/steezy/' + url.search }); res.end(); return; }
+  let target;
+  try {
+    const rel = url.pathname.slice('/steezy'.length) || '/';
+    target = new URL(rel + url.search, STEEZY_ORIGIN + '/');
+  } catch { res.writeHead(400, { 'Content-Type': 'text/plain' }); res.end('Bad request'); return; }
+  if (target.origin !== STEEZY_ORIGIN) { res.writeHead(400, { 'Content-Type': 'text/plain' }); res.end('Bad request'); return; }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const upstream = await fetch(target, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36' }
+    });
+    if (upstream.url && new URL(upstream.url).origin !== STEEZY_ORIGIN) { res.writeHead(502, { 'Content-Type': 'text/plain' }); res.end('Could not open SteezyStunter.'); return; }
+    const body = Buffer.from(await upstream.arrayBuffer());
+    const type = upstream.headers.get('content-type') || 'application/octet-stream';
+    res.writeHead(upstream.status || 200, {
+      'Content-Type': type,
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    if (req.method === 'HEAD' || upstream.status === 204 || upstream.status === 304) res.end(); else res.end(body);
+  } catch (error) {
+    if (!res.headersSent) {
+      const message = error && error.name === 'AbortError' ? '<!doctype html><meta charset="utf-8"><body style="margin:0;background:#08090a;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh">SteezyStunter took too long to load. Press Reload to try again.</body>' : '<!doctype html><meta charset="utf-8"><body style="margin:0;background:#08090a;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh">Could not open SteezyStunter. Press Reload to try again.</body>';
+      res.writeHead(502, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(message);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /* ---------- Server ---------- */
 async function requestHandler(req, res) {
   const url = new URL(req.url || '/', 'http://' + (req.headers.host || '127.0.0.1'));
   try {
-    if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
+    if (url.pathname === '/steezy' || url.pathname.startsWith('/steezy/')) await serveSteezy(req, res, url);
+    else if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
     else serveStatic(req, res, url.pathname);
   } catch (error) {
     const status = error && error.status ? error.status : 500;
